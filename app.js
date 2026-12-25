@@ -300,7 +300,16 @@
     };
     requestAnimationFrame(step);
   }
-  scene.addEventListener("click", () => { act(scene); navigator.vibrate?.(30); });
+  // Balon percakapan (bila adegannya punya): berganti sendiri, atau saat diketuk.
+  let lineAt = 0, lineT;
+  function bubble(box, [who, text]) { let b = box.querySelector(".say"); if (!b) { b = document.createElement("span"); box.append(b); } b.className = "say " + who; b.textContent = text; }
+  function talk(step) {
+    if (!SC.lines) return;
+    lineAt = (lineAt + step) % SC.lines.length; bubble(scene, SC.lines[lineAt]);
+    clearInterval(lineT); if (!calm) lineT = setInterval(() => { if (!document.hidden) talk(1); }, 6000);
+  }
+  talk(0);
+  scene.addEventListener("click", () => { act(scene); talk(1); navigator.vibrate?.(30); });
   let shownBig = 0, bigTo = -1;
   function renderHero() {
     // Mengikuti filter wilayah dan data toko. Status dan alasan tidak ikut, karena hasilnya selalu 0% atau 100%.
@@ -914,7 +923,7 @@
     // Deal NOO dan CB: adegan programnya ikut merayakan.
     const win = st.rank > 4, big = s.querySelector(".scene-win");
     big.innerHTML = win ? SC.html("w") : "";
-    if (win) { SC.set(big, scAt); SC.start?.(big); act(big, 4000); navigator.vibrate?.([40, 40, 80]); } s.hidden = false; $("modal").scrollTop = 0;
+    if (win) { SC.set(big, scAt); SC.start?.(big); if (SC.win) bubble(big, SC.win); act(big, 4000); navigator.vibrate?.([40, 40, 80]); } s.hidden = false; $("modal").scrollTop = 0;
     if (st.rank > 4 && !calm) {
       const r = box.getBoundingClientRect(), x = r.left + r.width / 2, y = Math.min(r.top + r.height / 2, innerHeight / 2);
       for (let i = 0; i < 22; i++) {

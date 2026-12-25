@@ -48,13 +48,22 @@ window.SCENES = (function () {
     set(el, k) { el.querySelector("[data-fill]").setAttribute("width", 160 * k); },
   };
 
-  // Beruang: lesu. Makin banyak outlet didatangi, makin berat kelopak matanya.
+  // Kaleng Collagena digambar, logonya dari materi merek; Tujuh Kurma memakai foto kalengnya.
+  const COL = `<path d="M5 4h42l2 8 3 5v86l-4 5H4l-4-5V17l3-5Z" fill="#fff"/><path d="M42 12h7l3 5v86l-4 5h-6Z" fill="#c9d6e6"/><path d="M5 17h5v86H5z" fill="#eaf1f8"/><path d="M5 1q21-4 42 0l1 8H4ZM1 103h50l-3 6q-22 4-44 0Z" fill="#aab6c4"/>
+    <image href="img/collagena.webp" x="3" y="22" width="46" height="46"/><path d="M11 78h30M15 85h22" stroke="#0b4a9c" stroke-width="3" stroke-linecap="round"/>`;
+  const KUR = '<image href="img/tujuh-kurma.webp" width="50" height="112"/>';
+  const can = (cls, x, body) => `<g transform="translate(${x} 76)"><g class="${cls}"><path d="M4 92q-14-4-12-18M48 92q14-4 12-18" fill="none" stroke="#3b1f0c" stroke-width="4" stroke-linecap="round"/>${body}</g></g>`;
+
+  // Beruang: lesu, diapit Collagena dan Tujuh Kurma yang menggodanya. Makin banyak outlet didatangi, makin berat kelopak matanya.
   const F = "#8a5a33", D = "#6d4425", C = "#e8c79a";
   const beruang = {
-    label: "Beruang lesu. Ketuk untuk membangunkan",
-    html: (u) => svg("s-lesu", `<ellipse cx="124" cy="178" rx="92" ry="9" fill="#000" opacity=".16"/>
-      <g class="can"><path d="M212 160l34-8 6 24-34 8Z" fill="#fff" stroke="#3b1f0c" stroke-width="3" stroke-linejoin="round"/><path d="M222 158l8-2 6 24-8 2Z" fill="var(--glass)"/><path d="M210 184q-20 2-24-4 10-6 26-6Z" fill="#fff"/></g>
-      <g class="breath"><path d="M70 176q-12-78 54-82 66 4 54 82Z" fill="${F}"/><path d="M94 176q-6-50 30-54 36 4 30 54Z" fill="${C}"/></g>
+    label: "Beruang lesu diapit Collagena dan Tujuh Kurma. Ketuk untuk lelucon berikutnya",
+    // [siapa, kalimat]: kiri = Collagena, tengah = beruang, kanan = Tujuh Kurma
+    lines: [["tengah", "Lemes… belum minum susu kurma."], ["kanan", "Kami bertujuh, kamu sendirian. Yakin, Bang?"], ["kiri", "Aku glowing, kamu growling."], ["tengah", "Aku hibernasi dulu ya. Jangan dibangunin."],
+      ["kanan", "Madu boleh manis, tapi kurma lebih akrab."], ["kiri", "Mata panda? Kamu kan beruang, Bang."], ["tengah", "Rak kulkasku kok makin sempit, ya?"], ["kanan", "Geser dikit, Bang. Kami mau masuk kulkas."]],
+    win: ["tengah", "Yah… satu toko lagi pindah hati."],
+    html: (u) => svg("s-lesu", `${can("tease l", 6, COL)}${can("tease r", 204, KUR)}<g transform="translate(37 44) scale(.76)"><ellipse cx="124" cy="178" rx="92" ry="9" fill="#000" opacity=".16"/>
+            <g class="breath"><path d="M70 176q-12-78 54-82 66 4 54 82Z" fill="${F}"/><path d="M94 176q-6-50 30-54 36 4 30 54Z" fill="${C}"/></g>
       <path d="M78 122q-26 18-24 48 12 10 20-2 0-20 16-34Z" fill="${D}"/><path d="M170 122q26 18 24 48-12 10-20-2 0-20-16-34Z" fill="${D}"/>
       ${[84, 164].map((x) => `<g><ellipse cx="${x}" cy="172" rx="22" ry="15" fill="${F}"/><ellipse cx="${x}" cy="174" rx="11" ry="8" fill="${C}"/></g>`).join("")}
       <g class="droop"><circle cx="84" cy="36" r="16" fill="${F}"/><circle cx="84" cy="36" r="8" fill="${C}"/><circle cx="164" cy="36" r="16" fill="${F}"/><circle cx="164" cy="36" r="8" fill="${C}"/>
@@ -64,7 +73,7 @@ window.SCENES = (function () {
           <path d="M${x - 11} 82q11 6 22 0" fill="none" stroke="${D}" stroke-width="3" stroke-linecap="round"/><path class="brow" d="${i ? "M140 44l20 8" : "M108 44l-20 8"}" stroke="#3b1f0c" stroke-width="4" stroke-linecap="round"/>`).join("")}
         <path class="sweat" d="M176 40q10 14 0 18-10-4 0-18Z" fill="#7cc8f5"/></g>
       ${[[184, 46, 15], [202, 28, 20], [224, 8, 26]].map(([x, y, s], i) => `<text class="zz" x="${x}" y="${y}" font-size="${s}" style="animation-delay:${i * 0.5}s">z</text>`).join("")}
-      <text class="hey" x="206" y="44" font-size="44">!</text>`),
+      <text class="hey" x="206" y="44" font-size="44">!</text></g>`),
     set(el, k) { el.querySelectorAll("[data-lid]").forEach((l) => l.setAttribute("transform", `translate(0 ${Math.round(k * 9)})`)); },
   };
   return { ahs, lm, beruang };
