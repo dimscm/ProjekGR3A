@@ -709,7 +709,9 @@
   }
   const mon = { kota: "", kec: "", kel: "", bucket: "" };
   const tally = (l) => { const t = { total: l.length }; BUCKETS.forEach(([k]) => { t[k] = 0; }); l.forEach((o) => { t[bucket(o)]++; }); return t; };
-  const table = (head, rows) => `<table class="mon-table"><thead><tr>${head.map(([h, c]) => `<th class="${c || ""}">${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.join("") || `<tr><td colspan="${head.length}">Belum ada kunjungan untuk filter ini.</td></tr>`}</tbody></table>`;
+  // Di HP setiap baris tabel menjadi kartu; data-h memberi nama angkanya dan angka 0 tidak ditampilkan.
+  const table = (head, rows) => { const t = document.createElement("template"); t.innerHTML = tableHtml(head, rows); t.content.querySelectorAll("tbody tr").forEach((r) => [...r.cells].forEach((c, i) => { if (i && head[i]) c.dataset.h = head[i][0]; if (i > 1 && /^[0–]$/.test(c.textContent.trim())) c.classList.add("zero"); })); return t.innerHTML; };
+  const tableHtml = (head, rows) => `<table class="mon-table"><thead><tr>${head.map(([h, c]) => `<th class="${c || ""}">${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.join("") || `<tr><td colspan="${head.length}">Belum ada kunjungan untuk filter ini.</td></tr>`}</tbody></table>`;
   const cells = (t) => `<td class="num"><b>${fmt.format(t.total)}</b></td>` + BUCKETS.map(([k]) => `<td class="num${k === "noo" || k === "cb" ? " good" : ""}">${t[k] ? fmt.format(t[k]) : "–"}</td>`).join("") + `<td class="num">${pct(t.noo + t.cb, t.total)}</td>`;
   function renderMonitoring() {
     const only = $("monConfirmed").checked;
