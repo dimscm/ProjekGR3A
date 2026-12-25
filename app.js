@@ -98,7 +98,8 @@
   const visits = new Map(), hist = new Map();
   const S = { needKey: false, loadedAt: null, failed: false, ver: 0, sig: "", saves: 0, shared: [] };
   const canNew = () => P.perVisit || S.ver >= 3;
-  const canEdit = () => !P.perVisit || S.ver >= 3;
+  // Selama yang tampil masih salinan tersimpan, isian terakhir belum boleh diperbaiki: bisa jadi sudah ada yang lebih baru di sheet.
+  const canEdit = () => (!P.perVisit || S.ver >= 3) && !(S.cachedAt && !S.loadedAt);
   const hasFollow = () => P.perVisit || S.ver >= 3;
   const Q_KEY = `kunjungan-antrean-${KEY}`;
   let memQueue = null;
@@ -171,30 +172,51 @@
     }
     return j;
   }
+  // Salinan kunjungan terakhir disimpan di HP, jadi toko langsung berwarna selagi menunggu sheet (±3 detik) atau tanpa sinyal.
+  const SIMPAN = "kunjungan-simpan", cacheUrl = (k) => "simpan-" + k, cacheKey = (k) => "kunjungan-simpan-" + k;
+  const readCache = async (k) => { try { const at = lsJson(cacheKey(k), {}).at, r = at && await (await caches.open(SIMPAN)).match(cacheUrl(k)); return r ? { at, ...(await r.json()) } : null; } catch (e) { return null; } };
+  const markCache = () => lsSet(cacheKey(KEY), JSON.stringify({ at: +(S.loadedAt || S.cachedAt), sig: S.sig }));
+  let writing = Promise.resolve();
+  const saveCache = () => (writing = writing.then(async () => {
+    try { await (await caches.open(SIMPAN)).put(cacheUrl(KEY), new Response(JSON.stringify({ ver: S.ver, outlets: S.outlets || [], base: [...base] }))); markCache(); } catch (e) { /* penyimpanan HP penuh atau dimatikan */ }
+  }));
+  const dropCache = async () => { localStorage.removeItem(cacheKey(KEY)); return caches.delete(SIMPAN); };
+  async function restore() {
+    const sig = lsJson(cacheKey(KEY), {}).sig, c = await readCache(KEY);
+    if (!c || S.loadedAt || S.saves || S.needKey) return; // sheet sudah lebih dulu menjawab
+    Object.assign(S, { ver: c.ver, outlets: c.outlets, cachedAt: new Date(c.at), sig });
+    applyShared(c.outlets); base = new Map(c.base);
+    rebuild(); refresh(); renderSync();
+  }
+  function hash(t) { let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31) ^ c; } return `${a >>> 0}.${b >>> 0}.${t.length}`; }
+  // Ambil ulang hanya bila data di layar sudah lebih tua dari ms.
+  const loadIfOld = (ms) => { if (!document.hidden && !S.loading && (S.failed || !S.loadedAt || Date.now() - S.loadedAt >= ms)) load(); };
   async function load() {
     const mark = S.saves;
+    S.loading = (S.loading || 0) + 1;
     try {
       const j = await api();
       if (mark !== S.saves) return load(); // ada isian terkirim selama memuat: jawaban ini sudah usang
       Object.assign(S, { needKey: false, failed: false, loadedAt: new Date(), ver: j.version || 1 });
-      const sig = JSON.stringify([j.visits, j.history, j.outlets, S.ver]);
+      const sig = hash(JSON.stringify([j.visits, j.history, j.outlets, S.ver, window.VERSI?.build]));
       if (sig !== S.sig) {
-        S.sig = sig;
-        applyShared(j.outlets || []);
+        S.sig = sig; S.outlets = j.outlets || [];
+        applyShared(S.outlets);
         base = P.perVisit ? readPerVisit(j.visits) : readPerOutlet(j);
-        rebuild(); refresh();
-      }
+        rebuild(); refresh(); saveCache();
+      } else markCache();
       renderSync(); flush();
     } catch (e) {
-      if (e?.code !== "kode") { S.failed = true; if (e instanceof Error && !(e instanceof TypeError) && !(e instanceof SyntaxError)) console.error(e); }
+      if (e?.code === "kode") { if (S.cachedAt && !S.loadedAt) { S.cachedAt = null; S.sig = ""; base = new Map(); rebuild(); refresh(); } dropCache().catch(() => {}); }
+      else { S.failed = true; if (e instanceof Error && !(e instanceof TypeError) && !(e instanceof SyntaxError)) console.error(e); }
       renderSync();
-    }
+    } finally { S.loading--; }
   }
   let flushing = false;
   async function flush() {
     if (flushing || !queue().length || navigator.onLine === false) { renderSync(); return; }
     flushing = true;
-    const stuck = new Set();
+    const stuck = new Set(), before = S.saves;
     try {
       for (let q; (q = queue().find((x) => !stuck.has(x.id)));) {
         try {
@@ -213,6 +235,7 @@
       }
     } finally {
       flushing = false;
+      if (S.saves !== before && (S.loadedAt || S.cachedAt)) saveCache();
       renderSync(); refresh();
     }
   }
@@ -220,8 +243,9 @@
     const n = queue().length;
     $("syncNote").textContent = S.needKey ? "Masukkan kode tim untuk melihat dan mengisi kunjungan."
       : n ? `${fmt.format(n)} isian tersimpan di HP ini dan dikirim otomatis saat ada sinyal.`
-      : S.failed ? "Belum tersambung ke Google Sheet. Mencoba lagi sebentar lagi…"
+      : S.failed ? "Belum tersambung ke Google Sheet. " + (S.cachedAt && !S.loadedAt ? `Yang tampil data tersimpan, ${fmtDate(S.cachedAt)}.` : "Mencoba lagi sebentar lagi…")
       : S.loadedAt ? "Tersambung ke Google Sheet tim, dimuat " + S.loadedAt.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
+      : S.cachedAt ? `Data tersimpan, ${fmtDate(S.cachedAt)}. Memperbarui dari Google Sheet…`
       : "Memuat kunjungan dari Google Sheet…";
     $("keyForm").hidden = !S.needKey;
   }
@@ -330,7 +354,8 @@
     if (x.busy || Date.now() - x.at < (x.toko ? 300000 : 30000)) return;
     x.busy = true; x.at = Date.now();
     const f = `data/${k}/wilayah.json`;
-    Promise.all([fetch(f + "?v=" + window.VERSI[f]).then((r) => r.json()), fetch(`${window.APIS[k]}?action=visits&key=${encodeURIComponent(lsGet(p.ls.key))}&t=${Date.now()}`).then((r) => r.json())]).then(([w, j]) => {
+    Promise.all([fetch(f + "?v=" + window.VERSI[f]).then((r) => r.json()), readCache(k).then((c) => (c && Date.now() - c.at < 300000 ? { ok: true, outlets: c.outlets, sudah: c.base.filter(([, l]) => l.length && (l[l.length - 1].visited || l[l.length - 1].result)).map(([id]) => id) }
+      : fetch(`${window.APIS[k]}?action=visits&key=${encodeURIComponent(lsGet(p.ls.key))}&t=${Date.now()}`).then((r) => r.json())))]).then(([w, j]) => {
       if (!j.ok) throw j;
       const toko = new Map(), code = new Map(), name = new Map(), up = (s) => String(s).trim().toUpperCase();
       w.toko.forEach(([id, a, c, n]) => { toko.set(id, { a: w.area[a] }); if (c) code.set(String(c), id); if (n) name.set(up(n), id); });
@@ -341,7 +366,8 @@
         else if (t && o.jenis === "ubah") t.a = [d.Kota ?? t.a[0], d.Kecamatan ?? t.a[1], d.Kelurahan ?? t.a[2]];
         else if (t && o.jenis !== "baru") t.off = o.jenis === "sembunyi";
       });
-      j.visits.forEach((v) => {
+      j.sudah?.forEach((id) => { const t = toko.get(id); if (t) t.v = true; });
+      j.visits?.forEach((v) => {
         const t = toko.get(p.perVisit ? (toko.has(v.outlet_id) && v.outlet_id) || code.get(v.outlet_code) || name.get(up(v.outlet_name)) : v.id);
         if (t && (p.perVisit || v.visited || v.result)) t.v = true;
       });
@@ -351,7 +377,7 @@
   function renderProg() {
     const s = areaSel(), on = !!(s.kota || s.kecs.size || s.kel);
     const show = (k, n, all) => { $("pct-" + k).textContent = all ? pct(n, all) + " didatangi" : "Tidak ada toko"; };
-    if (S.loadedAt) {
+    if (S.loadedAt || S.cachedAt) {
       lsSet("kunjungan-persen-" + KEY, pct(outlets.filter(isVisited).length, outlets.length));
       const l = outlets.filter((o) => inArea(s, o.Kota, o.Kecamatan, o.Kelurahan)); show(KEY, l.filter(isVisited).length, l.length);
     }
@@ -989,16 +1015,23 @@
   }
   $("btnReport").addEventListener("click", () => shareBox("Laporan WhatsApp", "Mengikuti filter wilayah yang aktif.", report()));
   $("btnBoss").addEventListener("click", () => shareBox("Link untuk atasan", `Link ini langsung membuka Monitoring: ${esc(filterArea())}. Angkanya selalu yang terbaru.`, bossLink()));
+  // Pembuat/pembaca Excel (±330 KB) hanya dimuat saat dipakai.
+  let xlsx = null;
+  function withXlsx(fn) {
+    if (window.XLSX) return fn();
+    toast("Menyiapkan Excel…");
+    xlsx ||= new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = ok; s.onerror = () => { s.remove(); xlsx = null; no(); }; document.head.append(s); });
+    return xlsx.then(fn, () => toast("Excel belum bisa disiapkan. Periksa sinyal lalu coba lagi."));
+  }
   const filterArea = () => [$("fKota").value, ...kecSel, $("fKel").value].filter(Boolean).join(", ") || "semua wilayah";
-  $("btnAreaXls").addEventListener("click", () => {
-    if (!window.XLSX) { toast("Pembuat Excel belum selesai dimuat. Coba lagi sebentar."); return; }
+  $("btnAreaXls").addEventListener("click", () => withXlsx(() => {
     const tree = areaTree(areaScope()), p = (a, b) => (b ? Math.round((a / b) * 100) : 0), nums = (r) => [r.n, r.d, r.n - r.d, p(r.d, r.n), r.noo, r.cb, p(r.noo + r.cb, r.base)];
     const H7 = ["Target", "Didatangi", "Sisa", "% didatangi", "Deal NOO", "CB", "% berhasil"], wb = XLSX.utils.book_new();
     const add = (name, rows) => { const s = XLSX.utils.aoa_to_sheet(rows); s["!autofilter"] = { ref: s["!ref"] }; s["!cols"] = rows[0].map((h) => ({ wch: ["Kota", "Kecamatan", "Kelurahan"].includes(h) ? 24 : 12 })); XLSX.utils.book_append_sheet(wb, s, name); };
     add("Per kelurahan", [["Kota", "Kecamatan", "Kelurahan", ...H7], ...tree.flatMap((a) => a.sub.flatMap((b) => b.sub.map((c) => [a.name, b.name, c.name, ...nums(c)])))]);
     add("Per kecamatan", [["Kota", "Kecamatan", ...H7], ...tree.flatMap((a) => a.sub.map((b) => [a.name, b.name, ...nums(b)]))]);
     XLSX.writeFile(wb, `Capaian_${P.tab}_${dayKey(new Date())}.xlsx`);
-  });
+  }));
   $("tab-monitor").addEventListener("click", (e) => {
     const b = e.target.closest("[data-b]");
     if (!b) return;
@@ -1036,7 +1069,7 @@
   function openDetail(o, toForm) {
     current = o;
     const ph = photosOf(o), v = visits.get(o.id);
-    mode = v && (!P.perVisit || !canNew()) ? "edit" : "new";
+    mode = v && (!P.perVisit || !canNew()) && (canEdit() || !canNew()) ? "edit" : "new";
     if (toForm && canNew()) mode = "new";
     openModal(`<div class="detail-head"><h2 id="modalTitle">${badge(o)}${esc(nameOf(o))}</h2><p>${esc(o[P.addressCol] || [o.Kelurahan, o.Kecamatan, o.Kota].filter(Boolean).join(", "))}</p>
         <p>${pill(o)}${o._dist != null ? ` <b>${fmtDist(o._dist)}</b> dari lokasimu` : ""}</p>
@@ -1236,10 +1269,9 @@
     Telepon: ["telepon", "nohp", "hp", "phone", "notelp"], Pemilik: ["pemilik", "storeowner"], "Store Owner": ["pemilik", "storeowner"], Sales: ["salesman", "sales", "namasales"], Rayon: ["rayon", "depo"], RSM: ["rsm"] };
   const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
   $("btnImport").addEventListener("click", () => { $("importFile").value = ""; $("importFile").click(); });
-  $("importFile").addEventListener("change", async () => {
+  $("importFile").addEventListener("change", () => withXlsx(async () => {
     const file = $("importFile").files[0];
     if (!file) return;
-    if (!window.XLSX) { toast("Pembaca Excel belum selesai dimuat. Coba lagi sebentar."); return; }
     let rows;
     try {
       const wb = /\.(csv|txt)$/i.test(file.name) ? XLSX.read(await file.text(), { type: "string", raw: true }) : XLSX.read(await file.arrayBuffer());
@@ -1265,9 +1297,8 @@
       e.target.disabled = true; $("ofErr").textContent = "Mengirim…";
       try { await sendOutlets("baru", good); closeModal(); toast(`${fmt.format(good.length)} outlet ditambahkan.`); } catch (t) { $("ofErr").textContent = t; e.target.disabled = false; }
     });
-  });
+  }));
   function download(kind) {
-    if (!window.XLSX) { toast("Pembuat Excel belum selesai dimuat. Coba lagi sebentar."); return; }
     const head = ["Status Kunjungan", "Hasil Kunjungan", "Alasan", "Hasil dari catatan", "Tanggal Kunjungan", "Dikunjungi oleh", "Catatan", "Tanggal Follow-up", "Jarak Petugas (m)", "Jumlah Kunjungan", "Terakhir diperbarui", "Diperbarui oleh"];
     const sheet = XLSX.utils.aoa_to_sheet([head.concat(RAW.cols), ...filtered.map((o) => {
       const v = visits.get(o.id) || {};
@@ -1282,8 +1313,8 @@
     }
     XLSX.writeFile(wb, `${P.file}_${dayKey(new Date())}.${kind}`, { bookType: kind });
   }
-  $("btnExport").addEventListener("click", () => download("xlsx"));
-  $("btnCsv").addEventListener("click", () => download("csv"));
+  $("btnExport").addEventListener("click", () => withXlsx(() => download("xlsx")));
+  $("btnCsv").addEventListener("click", () => withXlsx(() => download("csv")));
 
   // ---------- isian yang tertinggal di web AHS lama ----------
   // Web lama menyimpan di browser yang sama. Kunjungan yang belum terkirim ikut dikirim dari sini;
@@ -1334,9 +1365,10 @@
 
   // ---------- mulai ----------
   fillFilters(); rebuild(); apply(); resize(); renderSync(); openLink();
-  load();
-  setInterval(() => { if (!document.hidden) load(); }, 30000);
+  restore(); load();
+  // Tiap ±2 menit selama web dibuka; bila gagal tersambung, dicoba lagi tiap 30 detik.
+  setInterval(() => loadIfOld(115000), 30000);
   addEventListener("online", load);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); checkVersion(); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadIfOld(30000); checkVersion(); } });
   navigator.permissions?.query({ name: "geolocation" }).then((p) => { if (p.state === "granted") locate(false, true); }).catch(() => {});
 })();
