@@ -455,8 +455,19 @@
   // Saat menentukan posisi sendiri, ketukan di lingkaran angka juga dipakai sebagai posisi.
   cluster.on("clusterclick", (e) => { if (me.picking) pickAt(e.latlng); else e.layer.zoomToBounds({ padding: [20, 20] }); });
   let single = false;
-  const dotSize = () => { const z = map.getZoom(); return !single && z < 14 ? 7 : z < 11 ? 3 : z < 12 ? 3.5 : z < 13 ? 4.5 : z < 14 ? 6 : z < 15 ? 7 : touch ? 9 : 8; };
-  const dotStyle = (o) => { const r = dotSize(), on = o === picked; return { radius: on ? r + 2 : r, weight: r < 4 ? 0.7 : r < 6 ? 1.2 : r < 8 ? 2 : 3, color: on ? "#0f172a" : "#fff", fillColor: statusOf(o).color }; };
+  // Bentuk tanda: belum didatangi = lingkaran kosong; sudah = terisi dengan simbol hasilnya. Koordinat -1..1.
+  const MARK = { "Deal NOO": [[-.5, .02, -.12, .4, .52, -.38]], CB: [[-.5, .02, -.12, .4, .52, -.38]], "Perlu follow up": [[0, -.5, 0, .12], [0, .47, 0, .48]], "Belum mau CB": [[-.36, -.36, .36, .36], [.36, -.36, -.36, .36]], "Toko tidak potensi": [[-.46, 0, .46, 0]], visited: [[0, 0, 0, .01]] };
+  const markSvg = (k) => `<svg class="mark" viewBox="-1.2 -1.2 2.4 2.4" aria-hidden="true"><circle r="${MARK[k] ? 1 : .82}" fill="${MARK[k] ? STATUS[k].color : "#fff"}" stroke="${STATUS[k].color}" stroke-width="${MARK[k] ? 0 : .42}"/>${(MARK[k] || []).map((l) => `<polyline points="${l.join(" ")}" fill="none" stroke="#fff" stroke-width=".3" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}</svg>`;
+  const Dot = L.CircleMarker.extend({ _updatePath() {
+    L.CircleMarker.prototype._updatePath.call(this);
+    const c = this._renderer._ctx, r = this._radius, m = MARK[this.options.mark];
+    if (!m || r < 6 || !this._renderer._drawing || this._empty()) return;
+    c.save(); c.globalAlpha = 1; c.setLineDash([]); c.strokeStyle = "#fff"; c.lineWidth = r * .27; c.lineCap = c.lineJoin = "round"; c.beginPath();
+    m.forEach((l) => { for (let i = 0; i < l.length; i += 2) c[i ? "lineTo" : "moveTo"](this._point.x + l[i] * r * .9, this._point.y + l[i + 1] * r * .9); });
+    c.stroke(); c.restore();
+  } });
+  const dotSize = () => { const z = map.getZoom(); return !single && z < 14 ? 7 : z < 11 ? 3 : z < 12 ? 3.5 : z < 12.5 ? 4.5 : z < 14 ? 6.5 : z < 15 ? 7.5 : 10; };
+  const dotStyle = (o) => { const r = dotSize(), on = o === picked, k = statusKey(o), c = statusOf(o).color; if (k === "todo") return { mark: k, radius: on ? r + 2 : r - (r < 6 ? 0 : 1), weight: r < 4 ? 1.4 : r < 6 ? 2 : r < 8 ? 2.5 : 4, color: on ? "#0f172a" : c, fillColor: on ? c : "#fff" }; return { mark: k, radius: on ? r + 2 : r, weight: r < 4 ? 0.7 : r < 6 ? 1.2 : r < 8 ? 1.2 : 2, color: on ? "#0f172a" : "#fff", fillColor: statusOf(o).color }; };
   let picked = null, lastSize = 0;
   function pick(o) { const was = picked; picked = o; [was, o].forEach((x) => { const m = x && markers.get(x._i); if (m) { m.setStyle(dotStyle(x)); if (x === o && m._map) m.bringToFront(); } }); }
   map.on("zoomend", () => { if (dotSize() === lastSize) return; lastSize = dotSize(); markers.forEach((m) => m.setStyle(dotStyle(m.o))); });
@@ -466,15 +477,16 @@
   function markerFor(o) {
     let m = markers.get(o._i);
     if (!m) {
-      m = L.circleMarker([o.latitude, o.longitude], { renderer, fillOpacity: 1, ...dotStyle(o) }); m.o = o;
+      m = new Dot([o.latitude, o.longitude], { renderer, fillOpacity: 1, ...dotStyle(o) }); m.o = o;
       m.on("click", (e) => { L.DomEvent.stopPropagation(e); if (me.picking) pickAt(e.latlng); else showStore(o); });
       markers.set(o._i, m);
     }
     const s = dotStyle(o);
-    if (m.options.fillColor !== s.fillColor || m.options.radius !== s.radius) m.setStyle(s);
+    if (m.options.mark !== s.mark || m.options.radius !== s.radius) m.setStyle(s);
     return m;
   }
   function renderMap(fit) {
+    if (fit) map.closePopup();
     const l = filtered.filter((o) => o.latitude && o.longitude), key = l.map((o) => o._i).join(",");
     const one = !!(radiusM() || kecSel.size || $("fKel").value || l.length <= 300);
     if (one !== single) { single = one; shownKey = null; (one ? cluster : dots).clearLayers(); }
@@ -614,8 +626,8 @@
 
   function renderKeys() {
     const c = new Map(countBy(outlets.filter(matches(true)), statusKey)), cur = $("fVisit").value;
-    $("keys").innerHTML = ["Deal NOO", "CB", "Perlu follow up", "Belum mau CB", "Toko tidak potensi", "visited", "todo"].map((k) => `<button type="button" data-k="${k}" aria-pressed="${cur === k}">
-      <i class="dot" style="background:${STATUS[k].color}"></i>${STATUS[k].short} <b>${fmt.format(c.get(k) || 0)}</b></button>`).join("");
+    $("keys").innerHTML = ["todo", "Deal NOO", "CB", "Perlu follow up", "Belum mau CB", "Toko tidak potensi", "visited"].map((k) => `<button type="button" data-k="${k}" aria-pressed="${cur === k}">
+      ${markSvg(k)}${k === "todo" ? "Belum didatangi" : STATUS[k].short} <b>${fmt.format(c.get(k) || 0)}</b></button>`).join("");
     $("keys").classList.toggle("some", !!cur);
   }
   $("keys").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { $("fVisit").value = $("fVisit").value === b.dataset.k ? "" : b.dataset.k; apply(); } });

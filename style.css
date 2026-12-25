@@ -151,6 +151,7 @@ input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;accent-color:
 .keys.some button[aria-pressed=false]{opacity:.6}.keys button[aria-pressed=true]{background:var(--ink);color:var(--ground)}
 
 /* peta */
+.mark{width:19px;height:19px;flex:none}
 .radii{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px}
 .radii button{flex:none;min-height:40px;padding:0 13px;border-radius:20px;border:2px solid var(--rule);font-weight:800;font-size:14px;white-space:nowrap}
 .radii [aria-pressed=true]{background:#2563eb;border-color:#2563eb;color:#fff}
