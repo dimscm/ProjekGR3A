@@ -303,12 +303,17 @@
   scene.addEventListener("click", () => { act(scene); navigator.vibrate?.(30); });
   let shownBig = 0, bigTo = -1;
   function renderHero() {
-    const n = outlets.filter(isVisited).length, k = outlets.length ? n / outlets.length : 0;
-    $("heroOf").textContent = `dari ${fmt.format(outlets.length)} outlet sudah didatangi (${pct(n, outlets.length)})`;
-    if (S.loadedAt) { $("pct-" + KEY).textContent = pct(n, outlets.length) + " didatangi"; lsSet("kunjungan-persen-" + KEY, pct(n, outlets.length)); }
+    // Mengikuti filter wilayah dan data toko. Status dan alasan tidak ikut, karena hasilnya selalu 0% atau 100%.
+    // Persentase di tombol program tetap untuk semua outlet.
+    const l = outlets.filter(matches(true, true)), n = l.filter(isVisited).length, k = l.length ? n / l.length : 0;
+    $("heroOf").textContent = `dari ${fmt.format(l.length)} outlet sudah didatangi (${pct(n, l.length)})`;
+    const on = filterNames();
+    $("heroFilter").hidden = !on.length;
+    $("heroFilter").firstChild.textContent = on.slice(0, 2).join(", ") + (on.length > 2 ? ` +${on.length - 2}` : "");
+    if (S.loadedAt) { const all = pct(outlets.filter(isVisited).length, outlets.length); $("pct-" + KEY).textContent = all + " didatangi"; lsSet("kunjungan-persen-" + KEY, all); }
+    if (k !== scTo) sceneTo(k);
     if (n === bigTo) return;
     bigTo = n;
-    sceneTo(k);
     const from = shownBig, t0 = performance.now(), end = () => { shownBig = n; $("heroBig").textContent = fmt.format(n); };
     if (calm) return end();
     const step = (t) => {
@@ -395,9 +400,14 @@
   $("btnApply").addEventListener("click", () => { openFilters(false); $("tabs").scrollIntoView({ block: "start" }); });
   const radiusM = () => { const v = $("fRadius").value; const n = v === "x" ? parseFloat($("fKm").value.replace(",", ".")) : +v; return me.lat != null && n > 0 ? n * 1000 : 0; };
 
-  function matches(skipStatus) {
+  const filterNames = () => {
+    const q = $("fSearch").value.trim(), r = radiusM();
+    return [$("fKel").value, ...kecSel, !kecSel.size && !$("fKel").value && $("fKota").value, ...progSel.map((el) => el.value), ...chipSets.flatMap((s) => [...s]), r && "≤ " + fmtDist(r), q && `“${q}”`].filter(Boolean);
+  };
+  $("heroAll").addEventListener("click", () => $("btnReset").click());
+  function matches(skipStatus, skipReason) {
     const words = $("fSearch").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const visit = skipStatus ? "" : $("fVisit").value, reason = $("fReason").value, r = radiusM();
+    const visit = skipStatus ? "" : $("fVisit").value, reason = skipReason ? "" : $("fReason").value, r = radiusM();
     const eq = [["Kota", $("fKota").value], ["Kelurahan", $("fKel").value], ...progSel.map((el, i) => [P.selects[i][1], el.value])].filter(([, v]) => v);
     return (o) => {
       if (!words.every((w) => o._search.includes(w))) return false;

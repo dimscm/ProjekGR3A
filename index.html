@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.min.css">
-<link rel="stylesheet" href="style.css?v=71595a1dfa">
+<link rel="stylesheet" href="style.css?v=73e37be379">
 <script>
 /* Program dipilih lewat alamat: #ahs, #lm, #beruang. Tanpa tanda, dibuka program yang terakhir dipakai. */
 (function () {
@@ -28,6 +28,7 @@
       <p class="brand">ProjekGR3A</p>
       <h1 id="title">Memuat…</h1>
       <div class="hero-sum"><span class="hero-big" id="heroBig">0</span><span id="heroOf"></span></div>
+      <p class="hero-filter" id="heroFilter" hidden><b></b> <button type="button" id="heroAll">Lihat semua</button></p>
       <p class="sync" id="syncNote" role="status"></p>
       <form class="key-form" id="keyForm" hidden>
         <input type="password" id="teamKey" placeholder="Kode tim" autocomplete="off" aria-label="Kode tim">
@@ -184,7 +185,7 @@
 <script src="programs.js?v=7c20c7d4f8"></script>
 <script src="scenes.js?v=2620906776"></script>
 <script>
-window.VERSI = {"app.js": "ab30a64d76", "data/ahs/outlets.js": "9e6073373b", "data/beruang/hasil-dari-catatan.js": "3d0f97ecc6", "data/beruang/outlets.js": "328d6d5223", "data/lm/hasil-dari-catatan.js": "34ca981c4a", "data/lm/outlets.js": "e7805a1ad4", "build": "d8fa112a7f"};
+window.VERSI = {"app.js": "69dbd70ad1", "data/ahs/outlets.js": "9e6073373b", "data/beruang/hasil-dari-catatan.js": "3d0f97ecc6", "data/beruang/outlets.js": "328d6d5223", "data/lm/hasil-dari-catatan.js": "34ca981c4a", "data/lm/outlets.js": "e7805a1ad4", "build": "ece6d899cd"};
 /* Hanya data program yang dibuka yang dimuat. */
 (function () {
   PROGRAMS[PROGRAM].data.concat("app.js").forEach(function (f) {

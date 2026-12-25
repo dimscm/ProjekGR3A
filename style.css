@@ -52,6 +52,7 @@ input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;accent-color:
 .hero h1{font-size:clamp(28px,3.6vw,42px);margin-top:2px}
 .hero-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;font-size:18px;font-weight:700}
 .hero-big{font:800 clamp(56px,7vw,84px)/1 "Baloo 2",sans-serif;font-variant-numeric:tabular-nums}
+.hero-filter{margin:4px 0 6px;font-weight:700;overflow-wrap:anywhere}.hero-filter button{font-weight:800;text-decoration:underline;text-underline-offset:3px;min-height:32px;margin-left:4px}
 .sync{font-size:14px;font-weight:600}
 .key-form{display:flex;gap:8px;max-width:340px;margin-top:8px;color:var(--ink)}
 .scene-btn{width:300px;align-self:end;margin-bottom:-22px;border-radius:24px;-webkit-tap-highlight-color:transparent}
