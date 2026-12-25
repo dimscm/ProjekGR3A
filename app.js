@@ -902,7 +902,8 @@
       l.forEach((o) => { const k = lvs[lv][1](o) || "Tidak diisi"; (g.get(k) || g.set(k, []).get(k)).push(o); });
       return [...g].map(([k, x]) => ({ k, x, d: x.filter((o) => inDone.has(o)) })).sort((a, b) => b.d.length - a.d.length || b.x.length - a.x.length).map(({ k, x, d }) => {
         const key = path + "/" + k, more = lv < lvs.length - 1, open = more && resOpen.has(key);
-        return `<tr class="lv${lv}"><td>${more ? `<button type="button" class="area-b" data-res="${esc(key)}" aria-expanded="${open}">${esc(k)}</button>` : esc(k)}</td><td class="num">${fmt.format(x.length)}</td><td class="num">${pct(d.length, x.length)}</td>${cells(tally(d))}</tr>` + (open ? resRows(x, lv + 1, key) : "");
+        const nm = `<span><small class="lvl">${lvs[lv][0]}</small>${esc(k)}</span>`, tk = lvs[lv][0] === "Kecamatan" ? 1 : lv ? 2 : 0;
+        return `<tr class="lv${tk}"><td>${more ? `<button type="button" class="area-b" data-res="${esc(key)}" aria-expanded="${open}">${nm}</button>` : nm}</td><td class="num">${fmt.format(x.length)}</td><td class="num">${pct(d.length, x.length)}</td>${cells(tally(d))}</tr>` + (open ? resRows(x, lv + 1, key) : "");
       }).join("");
     };
     $("monAreaTitle").textContent = "Hasil per " + (P.monArea === "RSM" ? "RSM" : P.monArea.toLowerCase());
@@ -959,7 +960,7 @@
       <td class="num good">${x.noo ? fmt.format(x.noo) : "–"}</td><td class="num good">${x.cb ? fmt.format(x.cb) : "–"}</td><td class="num">${pct(x.noo + x.cb, x.base)}</td>`;
     const row = (r) => {
       const open = isOpen(r, tree), left = r.lv === 2 && open ? r.list.filter((o) => !isVisited(o)) : [];
-      return `<tr class="lv${r.lv}"><td><button type="button" class="area-b" data-area="${esc(r.key)}" aria-expanded="${open}">${esc(r.name)}</button></td>${cols(r)}</tr>` +
+      return `<tr class="lv${r.lv}"><td><button type="button" class="area-b" data-area="${esc(r.key)}" aria-expanded="${open}"><span><small class="lvl">${LV[r.lv][0]}</small>${esc(r.name)}</span></button></td>${cols(r)}</tr>` +
         (!open ? "" : r.lv < 2 ? r.sub.map(row).join("") : `<tr class="area-left"><td colspan="8">${left.length ? `<p class="mon-note">Belum didatangi, ketuk untuk melihat di peta:</p><div class="log">${left.slice(0, 60).map((o) => `<button type="button" class="log-i" data-show="${o._i}"><b>${badge(o)}${esc(nameOf(o))}</b><small>${esc(P.sub(o))}</small></button>`).join("")}</div>${left.length > 60 ? `<p class="mon-note">60 dari ${fmt.format(left.length)} toko.</p>` : ""}` : '<p class="mon-note">Semua toko di kelurahan ini sudah didatangi.</p>'}</td></tr>`);
     };
     $("monProg").innerHTML = table([["Wilayah"], ["Target", "num"], ["Didatangi", "num"], ["Sisa", "num"], ["Capaian"], ["Deal NOO", "num"], ["CB", "num"], ["Berhasil", "num"]],

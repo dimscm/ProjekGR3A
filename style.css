@@ -112,7 +112,7 @@ input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;accent-color:
 .galon-in,.kucur{visibility:hidden}.minum .galon-in{visibility:visible;animation:gal-in 3s cubic-bezier(.3,1.1,.5,1) both}.tuang{transform-origin:197px 106px}.minum .tuang{animation:tuang 3s ease-in-out both}.minum .come{visibility:hidden}
 .minum .kucur{visibility:visible;animation:kucur 3s both}.alir{animation:alir .3s linear infinite}.minum .crumb{visibility:hidden}
 .minum .jaw,.minum .maw{animation:none}.minum .jaw.up{transform:rotate(-19deg)}.minum .jaw.dn{transform:rotate(13deg)}.minum .gulp{animation:teguk .45s ease-in-out 3 1s}
-@keyframes gal-in{0%{transform:translateX(180px)}20%,86%{transform:none}100%{transform:translate(70px,-160px) rotate(30deg)}}
+@keyframes gal-in{0%{opacity:0;transform:translateY(-70px)}8%{opacity:1}20%,86%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-60px)}}
 @keyframes tuang{0%,18%{transform:none}30%,80%{transform:rotate(-112deg)}92%,100%{transform:none}}
 @keyframes kucur{0%,30%{opacity:0}34%,78%{opacity:1}82%,100%{opacity:0}}@keyframes alir{to{stroke-dashoffset:-14}}@keyframes teguk{50%{transform:scale(1.05,.95)}}
 .kata{font:800 25px "Baloo 2",sans-serif;fill:#ffd43b;stroke:#06302d;stroke-width:6px;paint-order:stroke;stroke-linejoin:round;opacity:0}.scene .kata{transform-box:fill-box;transform-origin:center}.kata.in{animation:kata 1.5s cubic-bezier(.3,1.5,.5,1) both}
@@ -327,6 +327,8 @@ tr[data-open]{cursor:pointer}tr[data-open]:hover{background:var(--land)}
 .area{margin-bottom:44px}.area h2{font-size:28px}.area-act{display:flex;flex-wrap:wrap;gap:8px}.area-tools{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:10px 0 6px}.area-tools select{width:auto}
 .area-b{display:inline-flex;align-items:center;gap:9px;min-height:36px;font-weight:700;text-align:start}.area-b::before{content:"";flex:none;border:5px solid transparent;border-left:8px solid var(--btn);border-right:0;transition:transform .2s}.area-b[aria-expanded=true]::before{transform:rotate(90deg)}
 .area td,#monArea td{padding-block:6px}.lv0 .area-b,.area-total td{font-weight:800}.area-total td{padding-block:12px;border-bottom-width:2px}.lv0 td{background:var(--land)}.lv1 td:first-child{padding-left:32px}.lv2 td:first-child{padding-left:58px}.lv2 .area-b{font-weight:400}
+.lvl{display:block;font-size:13px;line-height:1.2;font-weight:600;color:var(--soft)}
+@media(min-width:861px){:is(.area,#monArea) .lv0 td{background:none;border-top:2px solid var(--btn);font-size:1.06em}:is(.area,#monArea) .lv1 td{background:var(--land)}:is(.area,#monArea) .lv1 .meter>div{background:var(--ground)}:is(.area,#monArea) .lv1 .area-b{font-weight:800}:is(.area,#monArea) :is(.lv2,.area-left) td:first-child{box-shadow:inset 34px 0 var(--ground),inset 37px 0 var(--btn)}}
 .area-left td{white-space:normal;padding:4px 12px 18px 58px}.area .meter span{min-width:46px;text-align:end}.lv0 .meter>div{background:var(--ground)}.idle{color:var(--soft);font-weight:700}
 .share-text{width:100%;font:16px/1.5 "Nunito Sans",sans-serif;margin:12px 0}
 /* laptop dan komputer: tulisan lebih besar, kepala halaman lebih pendek */
@@ -385,6 +387,7 @@ tr[data-open]{cursor:pointer}tr[data-open]:hover{background:var(--land)}
  .brand{font-size:13px;margin:6px 0 2px;gap:8px}.brand{flex-wrap:nowrap}#btnTheme i{display:none}#btnTheme>span{text-transform:capitalize}.hero h1{font-size:20px;margin-top:0}.hero-big{font-size:42px}.hero-sum{font-size:14px;line-height:1.3}
  .hero-filter{font-size:14px;line-height:1.3;margin:2px 0}.hero-filter button{min-height:0;padding:9px 6px;margin:-9px -4px}.sync{font-size:12px;line-height:1.35;margin-top:3px}
  .scene-btn{width:min(150px,42vw);margin-bottom:-10px}.scene-btn .say{font-size:12.5px;padding:5px 10px;bottom:calc(100% - 20px)}[data-web=lm] .scene-btn .say{bottom:calc(100% - 6px)}
+ [data-web=ahs] .hero-in .scene-btn{width:min(186px,46vw);align-self:center;margin:0 0 -4px}
  .edge,.edge svg{height:32px}
  .bar{padding:0 6px;gap:4px}.tabs{justify-content:space-between}.tab{padding:0 3px;font-size:13.5px;min-height:50px}
  .bar .btn{position:relative;flex-direction:column;gap:3px;min-width:46px;min-height:44px;padding:0 4px;border-color:transparent;font-size:12px;line-height:1}
@@ -405,9 +408,9 @@ tr[data-open]{cursor:pointer}tr[data-open]:hover{background:var(--land)}
  .mon-table tr{display:flex;flex-wrap:wrap;gap:1px 14px;padding:9px 0;border-bottom:1px solid var(--rule)}
  .mon-table td{padding:0;border:0;font-weight:700;white-space:normal;font-size:14px}.mon-table td:first-child{flex:1 0 100%;font-size:15px;font-weight:800;overflow-wrap:anywhere}
  .mon-table td[data-h]::before{content:attr(data-h) " ";color:var(--soft);font-weight:400}
- .area{margin-bottom:30px}.area h2{font-size:21px}.area-act{width:100%}.area-act{gap:6px}.area-act .btn{padding:0 10px;font-size:14px}.area-tools{margin:8px 0}.area-tools select{flex:0 1 180px}#monArea td{padding:0}:is(.area,#monArea) .lv0 td{background:none}:is(.area,#monArea) .lv0{background:var(--land);padding-inline:10px;border-radius:12px;margin-top:8px}:is(.area,#monArea) .lv1{padding-left:14px}:is(.area,#monArea) .lv2{padding-left:30px}:is(.area,#monArea) td:first-child{padding-left:0}.area-b{min-height:40px}.area .lv2 .area-b{font-weight:700}
+ .area{margin-bottom:30px}.area h2{font-size:21px}.area-act{width:100%}.area-act{gap:6px}.area-act .btn{padding:0 10px;font-size:14px}.area-tools{margin:8px 0}.area-tools select{flex:0 1 180px}#monArea td{padding:0}:is(.area,#monArea) tr:is(.lv0,.lv1,.lv2) td{background:none}:is(.area,#monArea) .lv0{border-top:3px solid var(--btn);border-bottom:0;margin-top:22px;padding:8px 0 10px}.mon-table .lv0 td:first-child{font-size:20px}:is(.area,#monArea) .lv1{background:var(--land);border:0;border-radius:12px;margin-top:12px;padding:8px 12px 12px}.mon-table .lv1 td:first-child{font-size:17px}.lv1 .meter>div{background:var(--ground)}:is(.area,#monArea) .lv2{margin-left:16px;padding:6px 0 10px 14px;border-left:3px solid var(--btn)}.mon-table .lv2 td{font-size:13px}.mon-table .lv2 td:first-child{font-size:15px}.lv2 .meter>div{height:6px}.lvl{font-size:12px}:is(.area,#monArea) td:first-child{padding-left:0}.area-b{min-height:40px}.area .lv2 .area-b{font-weight:700}
  .area-top{gap:12px}.galon{width:62px}.galon-t{font-size:14px;line-height:1.25}.galon-t b{font-size:26px}
- .area-left,.area .area-left td{display:block;padding:0 0 10px;width:100%}.area-left .log{padding-left:30px}
+ .area-left,.area .area-left td{display:block;padding:0 0 10px;width:100%}.mon-table .area-left{width:auto;margin-left:16px;padding-left:14px;border-left:3px solid var(--btn)}
  .mon-table td:has(.meter){flex:1 0 100%}.mon-table td:has(.meter)::before{content:none}.meter>div{height:10px}
  .cols{height:190px}.cols div{font-size:12px}
  .kpis{gap:14px;margin-bottom:26px}.kpi span{font-size:14px}.kpi b{font-size:24px}.charts{gap:28px}.charts h3{font-size:18px;margin-bottom:8px}
