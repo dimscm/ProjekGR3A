@@ -10,11 +10,11 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.min.css">
-<link rel="stylesheet" href="style.css?v=4bf1c51e7d">
+<link rel="stylesheet" href="style.css?v=a83b76f82b">
 <script>
 /* Program dipilih lewat alamat: #ahs, #lm, #beruang. Tanpa tanda, dibuka program yang terakhir dipakai. */
 (function () {
-  var k = location.hash.slice(1).toLowerCase(), ok = ["ahs", "lm", "beruang"];
+  var k = location.hash.slice(1).split("?")[0].toLowerCase(), ok = ["ahs", "lm", "beruang"];
   if (ok.indexOf(k) < 0) { try { k = localStorage.getItem("kunjungan-program"); } catch (e) {} }
   if (ok.indexOf(k) < 0) k = "lm";
   document.documentElement.dataset.web = window.PROGRAM = k;
@@ -154,7 +154,13 @@
     </section>
 
     <section class="panel hidden" id="tab-monitor">
-      <div class="crumbs" id="monCrumb"></div>
+      <section class="area" id="monAreaBox">
+        <div class="sec-head"><h2 id="monProgTitle">Capaian per wilayah</h2>
+          <div class="area-act"><button class="btn" id="btnReport" type="button">Laporan WA</button><button class="btn btn-ghost" id="btnBoss" type="button">Link atasan</button><button class="btn btn-ghost" id="btnAreaXls" type="button">Unduh Excel</button></div></div>
+        <p class="mon-note" id="areaNote"></p>
+        <div class="area-tools"><select id="monSort" aria-label="Urutkan wilayah"><option value="belum">Sisa terbanyak</option><option value="pct">Persentase terendah</option><option value="nama">Nama A–Z</option></select><button type="button" class="link" id="btnAreaAll"></button></div>
+        <div class="mon-wrap" id="monProg"></div>
+      </section>
       <div class="mon-head">
         <p class="mon-note" id="monNote"></p>
         <label class="check mon-toggle"><input type="checkbox" id="monConfirmed"> Hanya hasil yang sudah dikonfirmasi petugas</label>
@@ -163,12 +169,9 @@
         <section class="wide"><h2 id="monTitle"></h2><div class="stack" id="monStack"></div><div class="lg" id="monKpis"></div><div class="log" id="monList"></div></section>
         <section><h2>Jatuh tempo follow up</h2><div class="log" id="monFollow"></div></section>
         <section><h2 id="monTodayTitle">Kunjungan hari ini</h2><div class="log" id="monToday"></div></section>
-        <section class="wide"><div class="sec-head"><h2 id="monProgTitle"></h2>
-          <select id="monSort" aria-label="Urutkan wilayah"><option value="belum">Belum didatangi terbanyak</option><option value="pct">Persentase terendah</option><option value="nama">Nama A–Z</option></select></div>
-          <div class="mon-wrap" id="monProg"></div></section>
         <section class="wide"><h2>Kunjungan per hari</h2><div class="cols" id="monTrend"></div><p class="mon-note">Bagian hijau: berhasil Deal NOO atau CB.</p></section>
         <section class="wide"><h2>Per petugas</h2><div class="mon-wrap" id="monPeople"></div></section>
-        <section class="wide"><h2 id="monAreaTitle"></h2><div class="mon-wrap" id="monArea"></div></section>
+        <section class="wide"><h2 id="monAreaTitle"></h2><p class="mon-note">Ketuk nama wilayah untuk melihat rincian di dalamnya.</p><div class="mon-wrap" id="monArea"></div></section>
       </div>
     </section>
 
@@ -196,7 +199,7 @@
 <script src="programs.js?v=7c20c7d4f8"></script>
 <script src="scenes.js?v=610088c082"></script>
 <script>
-window.VERSI = {"app.js": "86fc33751e", "data/ahs/outlets.js": "9e6073373b", "data/beruang/hasil-dari-catatan.js": "3d0f97ecc6", "data/beruang/outlets.js": "328d6d5223", "data/lm/hasil-dari-catatan.js": "34ca981c4a", "data/lm/outlets.js": "e7805a1ad4", "build": "9db105e5a5"};
+window.VERSI = {"app.js": "9340306717", "data/ahs/outlets.js": "9e6073373b", "data/beruang/hasil-dari-catatan.js": "3d0f97ecc6", "data/beruang/outlets.js": "328d6d5223", "data/lm/hasil-dari-catatan.js": "34ca981c4a", "data/lm/outlets.js": "e7805a1ad4", "build": "fc4310afa9"};
 /* Hanya data program yang dibuka yang dimuat. */
 (function () {
   PROGRAMS[PROGRAM].data.concat("app.js").forEach(function (f) {

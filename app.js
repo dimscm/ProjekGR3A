@@ -284,7 +284,7 @@
     document.body.classList.add("leaving");
     setTimeout(() => location.reload(), calm ? 0 : 180);
   }
-  addEventListener("hashchange", () => switchTo(location.hash.slice(1).toLowerCase()));
+  addEventListener("hashchange", () => { const [k, q] = location.hash.slice(1).split("?"); if (q && k.toLowerCase() === KEY) openLink(); else switchTo(k.toLowerCase()); });
   // Adegan di kepala halaman (scenes.js): bergerak sampai persentase sekarang, bereaksi saat diketuk.
   const SC = window.SCENES[KEY], scene = $("scene");
   scene.innerHTML = SC.html("k"); scene.setAttribute("aria-label", SC.label); SC.set(scene, 0); SC.start?.(scene);
@@ -777,7 +777,7 @@
     if (rs.some((x) => /tidak ketemu|^pemilik tidak ada/i.test(x)) || (k === "Perlu follow up" && rs.includes("Toko sedang tutup"))) return "notfound";
     return { "Perlu follow up": "fu", "Belum mau CB": "nocb", "Toko tidak potensi": "np" }[k] || "none";
   }
-  const mon = { kota: "", kec: "", kel: "", bucket: "" };
+  const mon = { bucket: "" }, resOpen = new Set();
   const tally = (l) => { const t = { total: l.length }; BUCKETS.forEach(([k]) => { t[k] = 0; }); l.forEach((o) => { t[bucket(o)]++; }); return t; };
   // Di HP setiap baris tabel menjadi kartu; data-h memberi nama angkanya dan angka 0 tidak ditampilkan.
   const table = (head, rows) => { const t = document.createElement("template"); t.innerHTML = tableHtml(head, rows); t.content.querySelectorAll("tbody tr").forEach((r) => [...r.cells].forEach((c, i) => { if (i && head[i]) c.dataset.h = head[i][0]; if (i > 1 && /^[0–]$/.test(c.textContent.trim())) c.classList.add("zero"); })); return t.innerHTML; };
@@ -785,10 +785,9 @@
   const cells = (t) => `<td class="num"><b>${fmt.format(t.total)}</b></td>` + BUCKETS.map(([k]) => `<td class="num${k === "noo" || k === "cb" ? " good" : ""}">${t[k] ? fmt.format(t[k]) : "–"}</td>`).join("") + `<td class="num">${pct(t.noo + t.cb, t.total)}</td>`;
   function renderMonitoring() {
     const only = $("monConfirmed").checked;
-    const scope = filtered.filter((o) => (!mon.kota || o.Kota === mon.kota) && (!mon.kec || o._kec === mon.kec) && (!mon.kel || o.Kelurahan === mon.kel));
+    const scope = filtered;
     const seen = scope.filter(isVisited), done = seen.filter((o) => !(only && visits.get(o.id).inferred)), inf = seen.filter((o) => visits.get(o.id).inferred).length;
     const t = tally(done), ok = t.noo + t.cb;
-    $("monCrumb").innerHTML = [["", "Semua wilayah"], ["kota", mon.kota], ["kec", mon.kec], ["kel", mon.kel]].filter(([, l]) => l).map(([k, l], i, a) => (i < a.length - 1 ? `<button type="button" class="link" data-up="${k}">${esc(l)}</button>` : `<b>${esc(l)}</b>`)).join("<span>›</span>");
     $("monNote").textContent = `Mengikuti filter yang aktif: ${fmt.format(scope.length)} outlet, ${fmt.format(seen.length)} sudah didatangi (${pct(seen.length, scope.length)}).` +
       (inf ? (only ? ` ${fmt.format(inf)} hasil dari catatan tidak dihitung.` : ` Termasuk ${fmt.format(inf)} hasil yang diperkirakan dari catatan (belum dikonfirmasi petugas).`) : "");
     $("monTitle").textContent = `${fmt.format(ok)} kunjungan berhasil dari ${fmt.format(done.length)}`;
@@ -806,22 +805,7 @@
     $("monTodayTitle").textContent = `Kunjungan hari ini: ${fmt.format(now.length)}`;
     $("monToday").innerHTML = now.slice(0, 60).map(({ o, v }) => visitRow(o, v)).join("") || '<p class="empty">Belum ada kunjungan hari ini.</p>';
 
-    // Progres wilayah: kota › kecamatan › kelurahan › daftar toko yang belum didatangi
-    const lvl = !mon.kota ? ["Kota", "Kota", "kota"] : !mon.kec ? ["_kec", "Kecamatan", "kec"] : ["Kelurahan", "Kelurahan", "kel"];
-    $("monSort").hidden = !!mon.kel;
-    if (mon.kel) {
-      const left = scope.filter((o) => !isVisited(o));
-      $("monProgTitle").textContent = `Belum didatangi di ${mon.kel}: ${fmt.format(left.length)}`;
-      $("monProg").innerHTML = `<div class="log">${left.map((o) => `<button type="button" class="log-i" data-show="${o._i}"><b>${badge(o)}${esc(nameOf(o))}</b><small>${esc(P.sub(o))}</small></button>`).join("") || '<p class="empty">Semua toko di kelurahan ini sudah didatangi.</p>'}</div>`;
-    } else {
-      const g = new Map();
-      scope.forEach((o) => { const k = o[lvl[0]] || "", x = g.get(k) || g.set(k, { n: 0, d: 0 }).get(k); x.n++; if (isVisited(o)) x.d++; });
-      const s = $("monSort").value;
-      $("monProgTitle").textContent = `Progres per ${lvl[1].toLowerCase()}`;
-      $("monProg").innerHTML = table([[lvl[1]], ["Outlet", "num"], ["Sudah", "num"], ["Belum", "num"], ["Didatangi"]], [...g].sort((a, b) => (s === "nama" ? byId(a[0], b[0]) : s === "pct" ? a[1].d / a[1].n - b[1].d / b[1].n || b[1].n - a[1].n : b[1].n - b[1].d - a[1].n + a[1].d))
-        .map(([k, x]) => `<tr><td>${k ? `<button type="button" class="link" data-in="${lvl[2]}" data-v="${esc(k)}">${esc(k)} ›</button>` : "Tidak diisi"}</td><td class="num">${fmt.format(x.n)}</td><td class="num">${fmt.format(x.d)}</td><td class="num">${fmt.format(x.n - x.d)}</td>
-          <td><div class="meter"><div><i style="width:${(x.d / x.n) * 100}%"></i></div>${pct(x.d, x.n)}</div></td></tr>`));
-    }
+    renderArea();
 
     const head = [["Kunjungan", "num"], ...BUCKETS.map(([, l]) => [l, "num"]), ["% berhasil", "num"]];
     // Nama yang sama dengan huruf besar/kecil atau spasi berbeda digabung (hanya di tampilan ini).
@@ -832,12 +816,20 @@
       p.l.push(o); p.names.push(name); if (String(v.at) > p.last) p.last = v.at;
     });
     $("monPeople").innerHTML = table([["Petugas"], ...head, ["Kunjungan terakhir"]], [...ppl.values()].sort((a, b) => b.l.length - a.l.length).map((p) => `<tr><td>${esc(countBy(p.names, (x) => x)[0][0])}</td>${cells(tally(p.l))}<td>${esc(fmtDate(p.last))}</td></tr>`));
-    const ar = new Map(), aKey = (o) => o[P.monArea] || "Tidak diisi";
-    scope.forEach((o) => { const x = ar.get(aKey(o)) || ar.set(aKey(o), { n: 0, l: [] }).get(aKey(o)); x.n++; });
-    done.forEach((o) => ar.get(aKey(o)).l.push(o));
+    // Hasil per wilayah: ketuk namanya untuk rincian di bawahnya, sampai kelurahan.
+    const lvs = [[P.monArea, (o) => o[P.monArea]], ["Kecamatan", (o) => o._kec], ["Kelurahan", (o) => o.Kelurahan]].filter(([n], i) => !(i === 1 && P.monArea === "Kecamatan"));
+    const inDone = new Set(done);
+    const resRows = (l, lv, path) => {
+      const g = new Map();
+      l.forEach((o) => { const k = lvs[lv][1](o) || "Tidak diisi"; (g.get(k) || g.set(k, []).get(k)).push(o); });
+      return [...g].map(([k, x]) => ({ k, x, d: x.filter((o) => inDone.has(o)) })).sort((a, b) => b.d.length - a.d.length || b.x.length - a.x.length).map(({ k, x, d }) => {
+        const key = path + "/" + k, more = lv < lvs.length - 1, open = more && resOpen.has(key);
+        return `<tr class="lv${lv}"><td>${more ? `<button type="button" class="area-b" data-res="${esc(key)}" aria-expanded="${open}">${esc(k)}</button>` : esc(k)}</td><td class="num">${fmt.format(x.length)}</td><td class="num">${pct(d.length, x.length)}</td>${cells(tally(d))}</tr>` + (open ? resRows(x, lv + 1, key) : "");
+      }).join("");
+    };
     $("monAreaTitle").textContent = "Hasil per " + (P.monArea === "RSM" ? "RSM" : P.monArea.toLowerCase());
-    $("monArea").innerHTML = table([[P.monArea], ["Target", "num"], ["% didatangi", "num"], ...head], [...ar].sort((a, b) => b[1].l.length - a[1].l.length || b[1].n - a[1].n)
-      .map(([k, x]) => `<tr><td>${esc(k)}</td><td class="num">${fmt.format(x.n)}</td><td class="num">${pct(x.l.length, x.n)}</td>${cells(tally(x.l))}</tr>`));
+    const res = resRows(scope, 0, "");
+    $("monArea").innerHTML = table([[P.monArea], ["Target", "num"], ["% didatangi", "num"], ...head], res ? [res] : []);
 
     // 14 hari sampai tanggal kunjungan terakhir
     const per = new Map();
@@ -847,15 +839,107 @@
     $("monTrend").innerHTML = days.map((d, i) => { const [n, g] = per.get(d) || [0, 0]; return `<div><span>${n || ""}</span><i style="height:${(n / max) * 80}%;animation-delay:${i * 0.04}s"><u style="height:${n ? (g / n) * 100 : 0}%"></u></i><em>${new Date(d + "T12:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short" })}</em></div>`; }).join("") || '<p class="empty">Belum ada kunjungan untuk filter ini.</p>';
   }
   $("monConfirmed").addEventListener("change", renderMonitoring);
-  $("monSort").addEventListener("change", renderMonitoring);
-  $("tab-monitor").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-b], [data-in], [data-up]");
-    if (!b) return;
-    if (b.dataset.b) mon.bucket = mon.bucket === b.dataset.b ? "" : b.dataset.b;
-    else if (b.dataset.in) mon[b.dataset.in] = b.dataset.v;
-    else { const o = ["kota", "kec", "kel"]; o.slice(o.indexOf(b.dataset.up) + 1).forEach((k) => { mon[k] = ""; }); }
+  $("monArea").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-res]"); if (!b) return;
+    const k = b.dataset.res; if (!resOpen.delete(k)) resOpen.add(k);
     renderMonitoring();
-    if (!b.dataset.b) $("monCrumb").scrollIntoView({ block: "center" });
+    [...document.querySelectorAll("[data-res]")].find((x) => x.dataset.res === k)?.focus({ preventScroll: true });
+  });
+  $("monSort").addEventListener("change", () => renderArea());
+
+  // Capaian wilayah: kota › kecamatan › kelurahan › toko yang belum didatangi. Target = semua toko di wilayah itu.
+  const areaOpen = new Map(); // yang dibuka/ditutup sendiri oleh pemakai
+  const LV = [["Kota", (o) => o.Kota], ["Kecamatan", (o) => o._kec], ["Kelurahan", (o) => o.Kelurahan]];
+  function areaTree(l, lv = 0, path = "") {
+    const only = $("monConfirmed").checked, g = new Map(), s = $("monSort").value;
+    l.forEach((o) => { const k = LV[lv][1](o) || "Tidak diisi"; (g.get(k) || g.set(k, []).get(k)).push(o); });
+    const rows = [...g].map(([name, list]) => { const key = path + "/" + name; return { name, key, lv, list, ...areaSum(list, only), sub: lv < 2 ? areaTree(list, lv + 1, key) : [] }; });
+    return rows.sort((a, b) => (s === "nama" ? byId(a.name, b.name) : s === "pct" ? a.d / a.n - b.d / b.n || b.n - a.n : b.n - b.d - a.n + a.d));
+  }
+  function areaSum(l, only) {
+    const x = { n: l.length, d: 0, base: 0, noo: 0, cb: 0, inf: 0 };
+    l.forEach((o) => { if (!isVisited(o)) return; x.d++; if (only && visits.get(o.id).inferred) return; x.base++; const b = bucket(o); if (b === "noo" || b === "cb") { x[b]++; if (visits.get(o.id).inferred) x.inf++; } });
+    return x;
+  }
+  const areaScope = () => outlets.filter(matches(true, true));
+  const isOpen = (r, tree) => areaOpen.get(r.key) ?? (r.lv === 0 ? tree.length === 1 || kecSel.size > 0 : r.lv === 1 ? kecSel.size > 0 && kecSel.size <= 6 : false);
+  function renderArea() {
+    const l = areaScope(), tree = areaTree(l), t = areaSum(l, $("monConfirmed").checked), kecs = tree.flatMap((k) => k.sub);
+    const on = filterNames();
+    $("areaNote").textContent = `${on.length ? on.join(", ") : "Semua wilayah"}. Target: semua toko di daftar. Berhasil: Deal NOO atau CB dari toko yang didatangi${t.inf ? `, termasuk ${fmt.format(t.inf)} perkiraan dari catatan` : ""}.`;
+    const full = kecs.length && tree.every((k) => isOpen(k, tree)) && kecs.every((k) => isOpen(k, tree));
+    $("btnAreaAll").textContent = full ? "Tutup semua" : "Buka semua kelurahan"; $("btnAreaAll").dataset.full = full ? 1 : "";
+    const cols = (x) => `<td class="num">${fmt.format(x.n)}</td><td class="num">${fmt.format(x.d)}</td><td class="num"><b>${fmt.format(x.n - x.d)}</b></td>
+      <td>${x.d ? `<div class="meter"><div><i style="width:${(x.d / x.n) * 100}%"></i></div><span>${pct(x.d, x.n)}</span></div>` : '<span class="idle">Belum mulai</span>'}</td>
+      <td class="num good">${x.noo ? fmt.format(x.noo) : "–"}</td><td class="num good">${x.cb ? fmt.format(x.cb) : "–"}</td><td class="num">${pct(x.noo + x.cb, x.base)}</td>`;
+    const row = (r) => {
+      const open = isOpen(r, tree), left = r.lv === 2 && open ? r.list.filter((o) => !isVisited(o)) : [];
+      return `<tr class="lv${r.lv}"><td><button type="button" class="area-b" data-area="${esc(r.key)}" aria-expanded="${open}">${esc(r.name)}</button></td>${cols(r)}</tr>` +
+        (!open ? "" : r.lv < 2 ? r.sub.map(row).join("") : `<tr class="area-left"><td colspan="8">${left.length ? `<p class="mon-note">Belum didatangi, ketuk untuk melihat di peta:</p><div class="log">${left.slice(0, 60).map((o) => `<button type="button" class="log-i" data-show="${o._i}"><b>${badge(o)}${esc(nameOf(o))}</b><small>${esc(P.sub(o))}</small></button>`).join("")}</div>${left.length > 60 ? `<p class="mon-note">60 dari ${fmt.format(left.length)} toko.</p>` : ""}` : '<p class="mon-note">Semua toko di kelurahan ini sudah didatangi.</p>'}</td></tr>`);
+    };
+    $("monProg").innerHTML = table([["Wilayah"], ["Target", "num"], ["Didatangi", "num"], ["Sisa", "num"], ["Capaian"], ["Deal NOO", "num"], ["CB", "num"], ["Berhasil", "num"]],
+      l.length ? [`<tr class="area-total"><td>Total</td>${cols(t)}</tr>`, ...tree.map(row)] : []);
+  }
+  $("monProg").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-area]"); if (!b) return;
+    const k = b.dataset.area; areaOpen.set(k, b.getAttribute("aria-expanded") !== "true"); renderArea();
+    [...document.querySelectorAll("[data-area]")].find((x) => x.dataset.area === k)?.focus({ preventScroll: true });
+  });
+  $("btnAreaAll").addEventListener("click", (e) => {
+    const open = !e.target.dataset.full, tree = areaTree(areaScope());
+    tree.forEach((k) => { areaOpen.set(k.key, open); k.sub.forEach((c) => { areaOpen.set(c.key, open); c.sub.forEach((x) => areaOpen.delete(x.key)); }); });
+    renderArea();
+  });
+
+  // Link atasan: membuka Monitoring dengan wilayah yang sedang dipilih.
+  function bossLink() {
+    const q = new URLSearchParams({ lihat: "monitoring" });
+    if ($("fKota").value) q.set("kota", $("fKota").value);
+    kecSel.forEach((k) => q.append("kec", k));
+    if ($("fKel").value) q.set("kel", $("fKel").value);
+    return `${location.origin}${location.pathname}#${KEY}?${q}`;
+  }
+  function openLink() {
+    const q = new URLSearchParams(location.hash.split("?")[1] || "");
+    if (q.get("lihat") !== "monitoring") return;
+    $("fKota").value = q.get("kota") || ""; if ($("fKota").selectedIndex < 0) $("fKota").value = "";
+    kecSel.clear(); q.getAll("kec").forEach((k) => kecSel.add(k)); cascade();
+    $("fKel").value = q.get("kel") || ""; if ($("fKel").selectedIndex < 0) $("fKel").value = "";
+    apply(); setTab("monitor");
+  }
+  function report() {
+    const l = areaScope(), t = areaSum(l, $("monConfirmed").checked), tree = areaTree(l), kecs = tree.flatMap((k) => k.sub), on = filterNames();
+    const rows = kecs.length === 1 ? kecs[0].sub : tree.length === 1 || kecSel.size ? kecs : tree, f = (n) => fmt.format(n);
+    return [`*${P.tab}, ${new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}*`, on.length ? on.join(", ") : "Semua wilayah", "",
+      `Didatangi: ${f(t.d)} dari ${f(t.n)} toko (${pct(t.d, t.n)})`, `Sisa: ${f(t.n - t.d)} toko`, `Berhasil: ${f(t.noo)} Deal NOO, ${f(t.cb)} CB (${pct(t.noo + t.cb, t.base)} dari yang didatangi)`, ...(t.inf ? [`_Termasuk ${f(t.inf)} hasil perkiraan dari catatan, belum dikonfirmasi petugas_`] : []), "",
+      `*Per ${LV[rows[0]?.lv || 0][0].toLowerCase()}*`, ...rows.slice(0, 30).map((r) => `• ${r.name}: ${r.d ? `${pct(r.d, r.n)}, ${f(r.d)}/${f(r.n)}` : `belum mulai, 0/${f(r.n)}`}`), ...(rows.length > 30 ? [`• dan ${f(rows.length - 30)} lainnya`] : []), "", "Rincian: " + bossLink()].join("\n");
+  }
+  function shareBox(title, note, text) {
+    openModal(`<div class="detail-head"><h2 id="modalTitle">${title}</h2><p>${note}</p></div><textarea id="shareText" class="share-text" readonly rows="${Math.min(16, text.split("\n").length + 2)}" aria-label="${title}">${esc(text)}</textarea>
+      <div class="tools"><button class="btn" type="button" id="shareCopy">Salin</button><a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text)}">Buka WhatsApp</a></div>`);
+    $("shareCopy").addEventListener("click", async () => {
+      let ok = false;
+      try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { $("shareText").select(); try { ok = document.execCommand("copy"); } catch (x) {} }
+      toast(ok ? "Sudah disalin." : "Belum bisa menyalin otomatis. Tekan lama teksnya, lalu Salin.");
+    });
+  }
+  $("btnReport").addEventListener("click", () => shareBox("Laporan WhatsApp", "Mengikuti filter wilayah yang aktif.", report()));
+  $("btnBoss").addEventListener("click", () => shareBox("Link untuk atasan", `Link ini langsung membuka Monitoring: ${esc(filterArea())}. Angkanya selalu yang terbaru.`, bossLink()));
+  const filterArea = () => [$("fKota").value, ...kecSel, $("fKel").value].filter(Boolean).join(", ") || "semua wilayah";
+  $("btnAreaXls").addEventListener("click", () => {
+    if (!window.XLSX) { toast("Pembuat Excel belum selesai dimuat. Coba lagi sebentar."); return; }
+    const tree = areaTree(areaScope()), p = (a, b) => (b ? Math.round((a / b) * 100) : 0), nums = (r) => [r.n, r.d, r.n - r.d, p(r.d, r.n), r.noo, r.cb, p(r.noo + r.cb, r.base)];
+    const H7 = ["Target", "Didatangi", "Sisa", "% didatangi", "Deal NOO", "CB", "% berhasil"], wb = XLSX.utils.book_new();
+    const add = (name, rows) => { const s = XLSX.utils.aoa_to_sheet(rows); s["!autofilter"] = { ref: s["!ref"] }; s["!cols"] = rows[0].map((h) => ({ wch: ["Kota", "Kecamatan", "Kelurahan"].includes(h) ? 24 : 12 })); XLSX.utils.book_append_sheet(wb, s, name); };
+    add("Per kelurahan", [["Kota", "Kecamatan", "Kelurahan", ...H7], ...tree.flatMap((a) => a.sub.flatMap((b) => b.sub.map((c) => [a.name, b.name, c.name, ...nums(c)])))]);
+    add("Per kecamatan", [["Kota", "Kecamatan", ...H7], ...tree.flatMap((a) => a.sub.map((b) => [a.name, b.name, ...nums(b)]))]);
+    XLSX.writeFile(wb, `Capaian_${P.tab}_${dayKey(new Date())}.xlsx`);
+  });
+  $("tab-monitor").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-b]");
+    if (!b) return;
+    mon.bucket = mon.bucket === b.dataset.b ? "" : b.dataset.b;
+    renderMonitoring();
   });
 
   // ---------- ringkasan ----------
@@ -1168,7 +1252,7 @@
 
   // ---------- tab ----------
   function setTab(k) {
-    activeTab = k;
+    activeTab = k; document.body.dataset.tab = k;
     document.querySelectorAll(".tab").forEach((b) => { const on = b.dataset.tab === k; b.classList.toggle("active", on); b.setAttribute("aria-selected", on); if (on) moveInd(b); });
     document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("hidden", p.id !== "tab-" + k));
     if (k === "map") map.invalidateSize();
@@ -1185,7 +1269,7 @@
   setInterval(checkVersion, 300000);
 
   // ---------- mulai ----------
-  fillFilters(); rebuild(); apply(); resize(); renderSync();
+  fillFilters(); rebuild(); apply(); resize(); renderSync(); openLink();
   load();
   setInterval(() => { if (!document.hidden) load(); }, 30000);
   addEventListener("online", load);
