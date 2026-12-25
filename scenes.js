@@ -35,17 +35,27 @@ window.SCENES = (function () {
     set() {},
   };
 
-  // LM: logo di podium juara. Isi podium mengikuti persentase.
+  // LM: tokoh juara dengan piala, dikerubungi toko yang belum jual LM. Isi piala mengikuti persentase.
+  const store = (cls, x, wall, awn) => `<g transform="translate(${x} 120)"><g class="${cls}"><path d="M8 18h54v50H8z" fill="${wall}" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+    ${[0, 1, 2, 3].map((i) => `<path d="M${3 + i * 16} 6h16v13a8 8 0 0 1-16 0Z" fill="${i % 2 ? "#fff" : awn}"/>`).join("")}${eyes(26, 45, 37, 7)}<path d="M26 51h20q-1 13-10 13t-10-13Z" fill="#7a0f1d"/><path d="M30 60q6-5 12 0-3 4-6 4t-6-4Z" fill="#f2637a"/></g></g>`;
   const lm = {
-    label: "Le Minerale juara. Ketuk untuk merayakan",
-    html: (u) => svg("s-juara", `<g class="rays">${Array.from({ length: 12 }, (_, i) => `<path d="M130 84 118-60h24Z" transform="rotate(${i * 30} 130 84)"/>`).join("")}</g>
-      ${[0, 1].map((s) => `<g transform="${s ? "translate(260 0) scale(-1 1)" : ""}"><g class="laurel">${[[40, 128, 30], [28, 106, 8], [26, 82, -12], [34, 58, -32], [50, 38, -52]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="7" ry="14" transform="rotate(${r} ${x} ${y})"/>`).join("")}</g></g>`).join("")}
-      <clipPath id="${u}p"><rect x="50" y="148" width="160" height="42" rx="9"/></clipPath>
-      <g clip-path="url(#${u}p)"><path d="M50 148h160v42H50z" fill="var(--glass)"/><rect data-fill x="50" y="148" width="0" height="42" fill="var(--liquid)"/><path d="M50 148h160v8H50z" fill="#fff" opacity=".35"/></g>
-      <text x="130" y="178" text-anchor="middle" class="s-text">JUARA 1</text>
-      <g class="hop"><image href="${LM}" x="55" y="20" width="136" height="131"/><g class="crown"><path d="M84 24 78-4l16 11L107-13l13 20 16-11-6 28Z" fill="#ffd43b" stroke="#b87900" stroke-width="3" stroke-linejoin="round"/><circle cx="107" cy="14" r="4" fill="#e5383b"/><circle cx="92" cy="15" r="3" fill="#2b8a3e"/><circle cx="122" cy="15" r="3" fill="#2b8a3e"/></g></g>
-      ${Array.from({ length: 16 }, (_, i) => `<rect class="conf" x="${8 + ((i * 47) % 244)}" y="-14" width="7" height="11" rx="2" fill="${["#ffd43b", "#ff6b6b", "#63e6be", "#fff"][i % 4]}" style="animation-delay:${-i * 0.41}s"/>`).join("")}`),
-    set(el, k) { el.querySelector("[data-fill]").setAttribute("width", 160 * k); },
+    label: "Le Minerale sang juara. Ketuk untuk lelucon berikutnya",
+    lines: [["kiri", "Kapan tokoku dikirimi Le Minerale?"], ["tengah", "Sabar, Bang. Juara juga antre."], ["kanan", "Kulkasku kosong, hatiku juga."], ["tengah", "Aku datang bawa kesegaran… dan nota."],
+      ["kiri", "Pembeli nanyain kamu terus, nih."], ["tengah", "Ada manis-manisnya, kan?"], ["kanan", "Aku belum jual LM. Jangan bilang siapa-siapa."], ["tengah", "Ssst… petugasnya sudah di depan pintu."]],
+    win: ["kiri", "Akhirnya tokoku ikut juara!"],
+    html: (u) => svg("s-juara", `<ellipse cx="130" cy="187" rx="112" ry="6" fill="#000" opacity=".18"/>
+      ${store("cheer", 2, "#ffb020", "#e5383b")}${store("cheer late", 190, "#5fd08a", "#0b7a4b")}
+      <g class="hero-lm"><path class="cape" d="M104 108Q78 150 62 182q26-9 40 1 14-9 28 0 14-9 28 0 14-10 38-1-14-34-40-74Z" fill="#e5383b" stroke="#a4161a" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M86 140q-20 4-18 22 6 6 16 2" fill="none" stroke="#0a2540" stroke-width="6" stroke-linecap="round"/>
+        <g class="lift"><path d="M172 140q26-4 34-38" fill="none" stroke="#0a2540" stroke-width="6" stroke-linecap="round"/>
+          <path d="M188 54q-15 0-13 11 2 13 18 13M228 54q15 0 13 11-2 13-18 13" fill="none" stroke="#f0a800" stroke-width="5"/>
+          <clipPath id="${u}c"><path d="M186 46h44q0 40-22 42-22-2-22-42Z"/></clipPath><path d="M186 46h44q0 40-22 42-22-2-22-42Z" fill="#ffe9a3"/><g clip-path="url(#${u}c)"><path data-fill d="M180 0h56v60h-56z" fill="#ffb700"/></g>
+          <path d="M186 46h44q0 40-22 42-22-2-22-42Z" fill="none" stroke="#b87900" stroke-width="3" stroke-linejoin="round"/><path d="M204 88h8v8h8v7h-24v-7h8Z" fill="#f0a800" stroke="#b87900" stroke-width="2" stroke-linejoin="round"/>
+          <path class="twinkle" d="M197 50l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="#fff"/></g>
+        <image href="${LM}" x="66" y="60" width="130" height="125"/>${eyes(112, 134, 101, 9)}
+        <g class="shades"><path d="M99 93h48l-2 11q-2 7-10 7-9 0-10-8h-4q-1 8-10 8-8 0-10-7Z" fill="#0a2540"/><path d="M105 97l6 0-4 8ZM129 97l6 0-4 8Z" fill="#fff" opacity=".6"/></g></g>
+      ${Array.from({ length: 12 }, (_, i) => `<rect class="conf" x="${8 + ((i * 47) % 244)}" y="-14" width="7" height="11" rx="2" fill="${["#ffd43b", "#ff6b6b", "#63e6be", "#fff"][i % 4]}" style="animation-delay:${-i * 0.13}s"/>`).join("")}`),
+    set(el, k) { el.querySelector("[data-fill]").setAttribute("transform", `translate(0 ${88 - 42 * k})`); },
   };
 
   // Kaleng Collagena digambar, logonya dari materi merek; Tujuh Kurma memakai foto kalengnya.
