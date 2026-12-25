@@ -448,26 +448,42 @@
   const renderer = L.canvas({ tolerance: touch ? 12 : 6 });
   const map = L.map("map", { preferCanvas: true, renderer, maxZoom: 19 }).setView([-6.25, 106.86], 11);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
-  const cluster = L.markerClusterGroup({ chunkedLoading: true, showCoverageOnHover: false, maxClusterRadius: 60 }).addTo(map);
+  // Dengan radius, kecamatan, atau hasil sedikit: setiap toko satu titik. Selain itu titik digabung menjadi
+  // lingkaran angka sampai peta didekatkan. Titik mengecil saat peta dijauhkan supaya tidak bertumpuk.
+  const dots = L.layerGroup().addTo(map);
+  const cluster = L.markerClusterGroup({ chunkedLoading: true, showCoverageOnHover: false, maxClusterRadius: 60, disableClusteringAtZoom: 15, zoomToBoundsOnClick: false }).addTo(map);
+  // Saat menentukan posisi sendiri, ketukan di lingkaran angka juga dipakai sebagai posisi.
+  cluster.on("clusterclick", (e) => { if (me.picking) pickAt(e.latlng); else e.layer.zoomToBounds({ padding: [20, 20] }); });
+  let single = false;
+  const dotSize = () => { const z = map.getZoom(); return !single && z < 14 ? 7 : z < 11 ? 3 : z < 12 ? 3.5 : z < 13 ? 4.5 : z < 14 ? 6 : z < 15 ? 7 : touch ? 9 : 8; };
+  const dotStyle = (o) => { const r = dotSize(), on = o === picked; return { radius: on ? r + 2 : r, weight: r < 4 ? 0.7 : r < 6 ? 1.2 : r < 8 ? 2 : 3, color: on ? "#0f172a" : "#fff", fillColor: statusOf(o).color }; };
+  let picked = null, lastSize = 0;
+  function pick(o) { const was = picked; picked = o; [was, o].forEach((x) => { const m = x && markers.get(x._i); if (m) { m.setStyle(dotStyle(x)); if (x === o && m._map) m.bringToFront(); } }); }
+  map.on("zoomend", () => { if (dotSize() === lastSize) return; lastSize = dotSize(); markers.forEach((m) => m.setStyle(dotStyle(m.o))); });
   const labels = L.layerGroup().addTo(map), meLayer = L.layerGroup().addTo(map), pings = L.layerGroup().addTo(map);
   const markers = new Map();
   let shownKey = null;
   function markerFor(o) {
     let m = markers.get(o._i);
     if (!m) {
-      m = L.circleMarker([o.latitude, o.longitude], { renderer, radius: touch ? 9 : 8, weight: 2, color: "#fff", fillOpacity: 0.95 });
+      m = L.circleMarker([o.latitude, o.longitude], { renderer, fillOpacity: 1, ...dotStyle(o) }); m.o = o;
       m.on("click", (e) => { L.DomEvent.stopPropagation(e); if (me.picking) pickAt(e.latlng); else showStore(o); });
       markers.set(o._i, m);
     }
-    const c = statusOf(o).color;
-    if (m.options.fillColor !== c) m.setStyle({ fillColor: c });
+    const s = dotStyle(o);
+    if (m.options.fillColor !== s.fillColor || m.options.radius !== s.radius) m.setStyle(s);
     return m;
   }
   function renderMap(fit) {
-    const l = filtered.filter((o) => o.latitude && o.longitude), key = l.map((o) => o._i).join(","), ms = l.map(markerFor);
-    if (key !== shownKey) { cluster.clearLayers(); cluster.addLayers(ms); shownKey = key; }
-    // Batas dihitung dari koordinat, bukan dari cluster yang masih memuat bertahap.
-    if (l.length && fit) {
+    const l = filtered.filter((o) => o.latitude && o.longitude), key = l.map((o) => o._i).join(",");
+    const one = !!(radiusM() || kecSel.size || $("fKel").value || l.length <= 300);
+    if (one !== single) { single = one; shownKey = null; (one ? cluster : dots).clearLayers(); }
+    const ms = l.map(markerFor);
+    if (key !== shownKey && !one) { cluster.clearLayers(); cluster.addLayers(ms); shownKey = key; }
+    if (key !== shownKey) { const now = new Set(ms); dots.eachLayer((m) => { if (!now.has(m)) dots.removeLayer(m); }); ms.forEach((m) => { if (!dots.hasLayer(m)) dots.addLayer(m); }); shownKey = key; }
+    drawRadius(fit);
+    // Batas dihitung dari koordinat, bukan dari titik di peta.
+    if (l.length && fit && !radiusM()) {
       // Toko dengan koordinat jauh melenceng tidak ikut menentukan tampilan awal.
       const cut = (k) => { const s = l.map((o) => o[k]).sort((a, b) => a - b), d = first ? Math.floor(s.length * 0.003) : 0; return [s[d], s[s.length - 1 - d]]; };
       const [a, b] = cut("latitude"), [c, d] = cut("longitude");
@@ -484,7 +500,7 @@
     if (seen.length > 30) return;
     seen.forEach((o) => {
       const m = markers.get(o._i);
-      if (m && cluster.hasLayer(m) && cluster.getVisibleParent(m) === m) L.tooltip({ permanent: true, direction: "top", offset: [0, -9], className: "store-label" }).setLatLng([o.latitude, o.longitude]).setContent(esc(nameOf(o))).addTo(labels);
+      if (m && (single ? dots.hasLayer(m) : cluster.hasLayer(m) && cluster.getVisibleParent(m) === m)) L.tooltip({ permanent: true, direction: "top", offset: [0, -9], className: "store-label" }).setLatLng([o.latitude, o.longitude]).setContent(esc(nameOf(o))).addTo(labels);
     });
   }
   map.on("moveend", renderLabels); cluster.on("animationend", renderLabels);
@@ -540,7 +556,7 @@
   let showing = 0;
   function showStore(o) {
     const at = L.latLng(o.latitude, o.longitude), turn = ++showing;
-    map.closePopup(); pings.clearLayers();
+    map.closePopup(); pings.clearLayers(); pick(o);
     L.marker(at, { interactive: false, keyboard: false, icon: L.divIcon({ className: "ping", iconSize: [0, 0], html: `<i style="--c:${statusOf(o).color}"></i>` }) }).addTo(pings);
     setTimeout(() => { if (turn === showing) pings.clearLayers(); }, 1600);
     // Popup dibuka setelah peta sampai. Posisinya digeser ke bawah supaya kartunya muat di atas titik.
@@ -553,6 +569,7 @@
     map.flyTo(to, z, { duration: 0.7 });
     map.on("moveend", once); setTimeout(once, 1000);
   }
+  map.on("popupclose", () => pick(null));
   map.on("popupopen", (e) => watchPhotos(e.popup.getElement()));
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-view]");
@@ -569,6 +586,31 @@
     else if (b.dataset.visit) openDetail(all[b.dataset.visit], true);
     else openDetail(all[b.dataset.open]);
   });
+
+  // ---------- radius ----------
+  const RADII = [["", "Semua"], ["0.5", "500 m"], ["1", "1 km"], ["3", "3 km"], ["5", "5 km"], ["10", "10 km"], ["x", "Isi sendiri"]];
+  const ringLayer = L.layerGroup().addTo(map);
+  let wantRadius = "", radiusAsked = false;
+  function drawRadius(fit) {
+    const r = radiusM(), v = $("fRadius").value;
+    $("radii").innerHTML = RADII.map(([k, l]) => `<button type="button" data-r="${k}" aria-pressed="${(wantRadius || v) === k}">${k === "x" && v === "x" && r ? fmtDist(r) : l}</button>`).join("");
+    ringLayer.clearLayers();
+    const todo = $("fVisit").value === "todo", left = filtered.filter((o) => !isVisited(o)).length, where = r ? ` dalam radius ${fmtDist(r)}` : "";
+    $("btnTodo").setAttribute("aria-pressed", todo);
+    $("radiusNote").innerHTML = todo ? `<b>${fmt.format(left)} toko</b> belum didatangi${where}` : `<b>${fmt.format(filtered.length)} toko</b>${where}, <b>${fmt.format(left)}</b> belum didatangi`;
+    if (!r) return;
+    const c = L.circle([me.lat, me.lng], { renderer, radius: r, color: "#2563eb", weight: 2.5, dashArray: "8 7", fillColor: "#2563eb", fillOpacity: 0.07, interactive: false }).addTo(ringLayer); c.bringToBack();
+    if (fit) { map.fitBounds(L.latLng(me.lat, me.lng).toBounds(r * 2), { padding: [14, 14], animate: !calm }); first = false; }
+  }
+  function setRadius(v) {
+    radiusAsked = true;
+    if (v && me.lat == null) { wantRadius = v; drawRadius(); locate(false); return; }
+    wantRadius = ""; $("fRadius").value = v; $("fKmBox").hidden = v !== "x";
+    if (v === "x") { const n = prompt("Radius berapa km?", $("fKm").value || "2"); if (n) $("fKm").value = n; if (!radiusM()) $("fRadius").value = ""; }
+    apply();
+  }
+  $("radii").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setRadius(b.dataset.r); });
+  $("btnTodo").addEventListener("click", () => { $("fVisit").value = $("fVisit").value === "todo" ? "" : "todo"; apply(); });
 
   function renderKeys() {
     const c = new Map(countBy(outlets.filter(matches(true)), statusKey)), cur = $("fVisit").value;
@@ -595,10 +637,11 @@
       if (was) { state.sort = "_dist"; state.asc = true; }
       refresh();
     }
+    if (wantRadius || (center && !radiusAsked && !$("fRadius").value)) { setRadius(wantRadius || ["1", "3", "5", "10"].find((k) => outlets.some((o) => o._dist <= k * 1000)) || ""); return; }
     if (center) map[calm ? "setView" : "flyTo"]([lat, lng], Math.max(map.getZoom(), 16));
   }
   function stopWatch() { if (me.watch != null) navigator.geolocation.clearWatch(me.watch); me.watch = null; }
-  function startPick(why) { me.picking = true; $("map").classList.add("picking"); locNote((why ? why + " " : "") + "Ketuk peta di posisi kamu untuk memakai titik itu."); }
+  function startPick(why) { if (wantRadius) $("radiusNote").innerHTML = "<b>Ketuk peta</b> di posisi kamu untuk memakai radius."; me.picking = true; $("map").classList.add("picking"); locNote((why ? why + " " : "") + "Ketuk peta di posisi kamu untuk memakai titik itu."); }
   function pickAt(p) { me.picking = false; $("map").classList.remove("picking"); stopWatch(); setMe(p.lat, p.lng, null, false, true); }
   map.on("click", (e) => { if (me.picking) pickAt(e.latlng); });
   function locate(center, quiet) {
@@ -958,7 +1001,7 @@
       if (x.jenis === "ubah") { Object.assign(o, d); prepare(o); }
       o._hidden = x.jenis === "sembunyi" ? true : x.jenis === "tampil" ? false : o._hidden;
     });
-    markers.clear(); cluster.clearLayers(); shownKey = null;
+    markers.clear(); dots.clearLayers(); cluster.clearLayers(); shownKey = null;
     reindex(); fillFilters();
   }
   const localOnly = () => all.filter((o) => o._local && !o._hidden);

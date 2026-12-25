@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.min.css">
-<link rel="stylesheet" href="style.css?v=77607d01cc">
+<link rel="stylesheet" href="style.css?v=f2fecf46b8">
 <script>
 /* Program dipilih lewat alamat: #ahs, #lm, #beruang. Tanpa tanda, dibuka program yang terakhir dipakai. */
 (function () {
@@ -95,9 +95,11 @@
 
   <main class="content">
     <section class="panel" id="tab-map">
+      <div class="radii" id="radii" role="group" aria-label="Radius dari lokasimu"></div>
+      <div class="radius-row"><p id="radiusNote" role="status"></p><button type="button" id="btnTodo" aria-pressed="false">Belum didatangi saja</button></div>
       <div class="keys" id="keys"></div>
       <div id="map"></div>
-      <p class="map-note">Angka di lingkaran adalah jumlah toko di area itu. Ketuk satu titik untuk melihat tokonya.</p>
+      <p class="map-note">Setiap titik adalah satu toko, ketuk untuk melihatnya. Angka di lingkaran adalah jumlah toko di area itu.</p>
       <section class="nearby card" id="nearby">
         <div class="nearby-head">
           <h3>Outlet terdekat</h3>
@@ -185,7 +187,7 @@
 <script src="programs.js?v=7c20c7d4f8"></script>
 <script src="scenes.js?v=610088c082"></script>
 <script>
-window.VERSI = {"app.js": "44e52dd8c8", "data/ahs/outlets.js": "9e6073373b", "data/beruang/hasil-dari-catatan.js": "3d0f97ecc6", "data/beruang/outlets.js": "328d6d5223", "data/lm/hasil-dari-catatan.js": "34ca981c4a", "data/lm/outlets.js": "e7805a1ad4", "build": "049cf29f4d"};
+window.VERSI = {"app.js": "cfd4e0e677", "data/ahs/outlets.js": "9e6073373b", "data/beruang/hasil-dari-catatan.js": "3d0f97ecc6", "data/beruang/outlets.js": "328d6d5223", "data/lm/hasil-dari-catatan.js": "34ca981c4a", "data/lm/outlets.js": "e7805a1ad4", "build": "cbd90e6990"};
 /* Hanya data program yang dibuka yang dimuat. */
 (function () {
   PROGRAMS[PROGRAM].data.concat("app.js").forEach(function (f) {
