@@ -446,7 +446,7 @@
   // ---------- peta ----------
   // Satu kanvas untuk semua gambar peta: kanvas kedua akan menutupi titik toko dan menelan kliknya.
   const renderer = L.canvas({ tolerance: touch ? 12 : 6 });
-  const map = L.map("map", { preferCanvas: true, renderer, maxZoom: 19 }).setView([-6.25, 106.86], 11);
+  const map = L.map("map", { preferCanvas: true, renderer, maxZoom: 19, zoomSnap: 0.5 }).setView([-6.25, 106.86], 11);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
   // Dengan radius, kecamatan, atau hasil sedikit: setiap toko satu titik. Selain itu titik digabung menjadi
   // lingkaran angka sampai peta didekatkan. Titik mengecil saat peta dijauhkan supaya tidak bertumpuk.
@@ -561,7 +561,7 @@
     setTimeout(() => { if (turn === showing) pings.clearLayers(); }, 1600);
     // Popup dibuka setelah peta sampai. Posisinya digeser ke bawah supaya kartunya muat di atas titik.
     const z = Math.max(map.getZoom(), 17), h = map.getSize().y;
-    const to = map.unproject(map.project(at, z).subtract([0, h * 0.3]), z);
+    const to = map.unproject(map.project(at, z).subtract([0, Math.max(h * 0.3, Math.min(h * 0.44, 400 - h / 2))]), z);
     const open = () => { if (turn !== showing) return; L.popup({ maxWidth: 300, minWidth: Math.min(280, map.getSize().x - 60), className: "store-pop", autoPanPadding: [12, 12], offset: [0, -4] }).setLatLng(at).setContent(popupHtml(o)).openOn(map); };
     if (calm) { map.setView(to, z, { animate: false }); open(); return; }
     let done = false;
