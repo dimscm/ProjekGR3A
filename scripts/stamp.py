@@ -12,7 +12,25 @@ import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TAGS = ["style.css", "config.js", "programs.js", "scenes.js"]
-LOADED = ["app.js"] + sorted(str(p.relative_to(ROOT)) for p in ROOT.glob("data/*/*.js"))
+KECIL = {"ahs": ["Kode Outlet", "Nama Toko"], "lm": [], "beruang": []}  # kolom cadangan untuk mencocokkan kunjungan
+
+
+def areas():
+    """data/<program>/wilayah.json: wilayah tiap toko saja, supaya program lain bisa menghitung persentasenya
+    tanpa memuat seluruh data toko."""
+    for prog, extra in KECIL.items():
+        text = (ROOT / f"data/{prog}/outlets.js").read_text(encoding="utf-8")
+        data = json.JSONDecoder().raw_decode(text[text.index("{"):])[0]
+        at = data["cols"].index
+        area, rows = {}, []
+        for r in data["rows"]:
+            key = tuple(r[at(c)] or "" for c in ("Kota", "Kecamatan", "Kelurahan"))
+            rows.append([r[at("id")], area.setdefault(key, len(area))] + [r[at(c)] or "" for c in extra])
+        out = json.dumps({"area": list(area), "toko": rows}, ensure_ascii=False, separators=(",", ":"))
+        (ROOT / f"data/{prog}/wilayah.json").write_text(out + "\n", encoding="utf-8")
+
+
+LOADED = ["app.js"] + [f"data/{p}/wilayah.json" for p in KECIL] + sorted(str(p.relative_to(ROOT)) for p in ROOT.glob("data/*/*.js"))
 
 
 def digest(name):
@@ -20,6 +38,7 @@ def digest(name):
 
 
 def stamp():
+    areas()
     index = ROOT / "index.html"
     html = index.read_text(encoding="utf-8")
     for name in TAGS:

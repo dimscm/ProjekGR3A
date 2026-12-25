@@ -274,7 +274,7 @@
   $("progInd").style.transform = `translateX(calc(${Object.keys(window.PROGRAMS).indexOf(KEY)} * (100% + 4px)))`;
   lsSet("kunjungan-program", KEY);
   $("title").textContent = P.title;
-  const themeBtn = () => { const d = document.documentElement.dataset.theme === "dark"; $("btnTheme").lastElementChild.textContent = d ? "Tema terang" : "Tema gelap"; document.querySelector("meta[name=theme-color]").content = getComputedStyle(document.querySelector(".hero")).backgroundColor; };
+  const themeBtn = () => { const d = document.documentElement.dataset.theme === "dark"; $("btnTheme").lastElementChild.innerHTML = `<i>Tema </i>${d ? "terang" : "gelap"}`; document.querySelector("meta[name=theme-color]").content = getComputedStyle(document.querySelector(".hero")).backgroundColor; };
   $("btnTheme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
   new MutationObserver(themeBtn).observe(document.documentElement, { attributeFilter: ["data-theme"] }); themeBtn();
   document.title = `${P.tab} | ProjekGR3A`;
@@ -313,16 +313,68 @@
   }
   talk(0);
   scene.addEventListener("click", () => { act(scene); talk(1); navigator.vibrate?.(30); });
+  // Persen di tombol AHS, LM, dan Beruang mengikuti filter kota, kecamatan, dan kelurahan. Ejaan tiap data berbeda
+  // (Pulogadung / Pulo Gadung), jadi wilayah dibandingkan lewat bentuk bakunya: huruf saja, tanpa spasi.
+  const SAMA = { jatisempurna: "jatisampurna" };
+  const baku = (s) => { const k = String(s || "").toLowerCase().replace(/[^a-z]/g, ""); return SAMA[k] || k; };
+  const kecKey = (kota, kec) => baku(kota) + "." + baku(kec);
+  function areaSel() {
+    const kecs = new Set(); if (kecSel.size) outlets.forEach((o) => { if (kecSel.has(o._kec)) kecs.add(kecKey(o.Kota, o.Kecamatan)); });
+    return { kota: baku($("fKota").value), kecs, kel: baku($("fKel").value) };
+  }
+  const inArea = (s, kota, kec, kel) => (!s.kota || baku(kota) === s.kota) && (!s.kecs.size || s.kecs.has(kecKey(kota, kec))) && (!s.kel || baku(kel) === s.kel);
+  // Program lain: daftar wilayah tiap toko (kecil) + kunjungan dari sheet-nya, diambil hanya saat ada filter wilayah.
+  const others = new Map();
+  function loadOther(k) {
+    const p = window.PROGRAMS[k], x = others.get(k) || others.set(k, { at: 0 }).get(k);
+    if (x.busy || Date.now() - x.at < (x.toko ? 300000 : 30000)) return;
+    x.busy = true; x.at = Date.now();
+    const f = `data/${k}/wilayah.json`;
+    Promise.all([fetch(f + "?v=" + window.VERSI[f]).then((r) => r.json()), fetch(`${window.APIS[k]}?action=visits&key=${encodeURIComponent(lsGet(p.ls.key))}&t=${Date.now()}`).then((r) => r.json())]).then(([w, j]) => {
+      if (!j.ok) throw j;
+      const toko = new Map(), code = new Map(), name = new Map(), up = (s) => String(s).trim().toUpperCase();
+      w.toko.forEach(([id, a, c, n]) => { toko.set(id, { a: w.area[a] }); if (c) code.set(String(c), id); if (n) name.set(up(n), id); });
+      (j.outlets || []).forEach((o) => {
+        let d = {}; try { d = o.data ? JSON.parse(o.data) : {}; } catch (e) { return; }
+        const t = toko.get(o.id);
+        if (o.jenis === "baru" && !t) toko.set(o.id, { a: [d.Kota, d.Kecamatan, d.Kelurahan] });
+        else if (t && o.jenis === "ubah") t.a = [d.Kota ?? t.a[0], d.Kecamatan ?? t.a[1], d.Kelurahan ?? t.a[2]];
+        else if (t && o.jenis !== "baru") t.off = o.jenis === "sembunyi";
+      });
+      j.visits.forEach((v) => {
+        const t = toko.get(p.perVisit ? (toko.has(v.outlet_id) && v.outlet_id) || code.get(v.outlet_code) || name.get(up(v.outlet_name)) : v.id);
+        if (t && (p.perVisit || v.visited || v.result)) t.v = true;
+      });
+      x.toko = [...toko.values()].filter((t) => !t.off);
+    }).catch(() => { x.fail = !x.toko; }).finally(() => { x.busy = false; renderProg(); });
+  }
+  function renderProg() {
+    const s = areaSel(), on = !!(s.kota || s.kecs.size || s.kel);
+    const show = (k, n, all) => { $("pct-" + k).textContent = all ? pct(n, all) + " didatangi" : "Tidak ada toko"; };
+    if (S.loadedAt) {
+      lsSet("kunjungan-persen-" + KEY, pct(outlets.filter(isVisited).length, outlets.length));
+      const l = outlets.filter((o) => inArea(s, o.Kota, o.Kecamatan, o.Kelurahan)); show(KEY, l.filter(isVisited).length, l.length);
+    }
+    Object.keys(window.PROGRAMS).filter((k) => k !== KEY).forEach((k) => {
+      const a = document.querySelector(`#prog [data-k="${k}"]`), q = new URLSearchParams({ lihat: activeTab });
+      if (s.kota) q.set("kota", s.kota); s.kecs.forEach((x) => q.append("w", x)); if (s.kel) q.set("kel", s.kel);
+      a.href = "#" + k + (on ? "?" + q : "");
+      if (!on) { const n = lsGet("kunjungan-persen-" + k); $("pct-" + k).textContent = n ? n + " didatangi" : "Buka"; return; }
+      loadOther(k);
+      const x = others.get(k);
+      if (!x.toko) { $("pct-" + k).textContent = x.busy ? "Menghitung…" : "Belum terbaca"; return; }
+      const l = x.toko.filter((t) => inArea(s, ...t.a)); show(k, l.filter((t) => t.v).length, l.length);
+    });
+  }
   let shownBig = 0, bigTo = -1;
   function renderHero() {
     // Mengikuti filter wilayah dan data toko. Status dan alasan tidak ikut, karena hasilnya selalu 0% atau 100%.
-    // Persentase di tombol program tetap untuk semua outlet.
     const l = outlets.filter(matches(true, true)), n = l.filter(isVisited).length, k = l.length ? n / l.length : 0;
     $("heroOf").textContent = `dari ${fmt.format(l.length)} outlet sudah didatangi (${pct(n, l.length)})`;
     const on = filterNames();
     $("heroFilter").hidden = !on.length;
     $("heroFilter").firstChild.textContent = on.slice(0, 2).join(", ") + (on.length > 2 ? ` +${on.length - 2}` : "");
-    if (S.loadedAt) { const all = pct(outlets.filter(isVisited).length, outlets.length); $("pct-" + KEY).textContent = all + " didatangi"; lsSet("kunjungan-persen-" + KEY, all); }
+    renderProg();
     if (k !== scTo) sceneTo(k);
     if (n === bigTo) return;
     bigTo = n;
@@ -901,11 +953,16 @@
   }
   function openLink() {
     const q = new URLSearchParams(location.hash.split("?")[1] || "");
-    if (q.get("lihat") !== "monitoring") return;
-    $("fKota").value = q.get("kota") || ""; if ($("fKota").selectedIndex < 0) $("fKota").value = "";
-    kecSel.clear(); q.getAll("kec").forEach((k) => kecSel.add(k)); cascade();
-    $("fKel").value = q.get("kel") || ""; if ($("fKel").selectedIndex < 0) $("fKel").value = "";
-    apply(); setTab("monitor");
+    if (!q.get("lihat")) return;
+    // w: kecamatan dalam bentuk baku, dibawa saat pindah program lewat tombol AHS / LM / Beruang.
+    const w = new Set(q.getAll("w")), pick = (el, v) => { el.value = [...el.options].map((x) => x.value).find((x) => x && baku(x) === baku(v)) || ""; return !v || !!el.value; };
+    let ok = pick($("fKota"), q.get("kota"));
+    kecSel.clear(); q.getAll("kec").forEach((k) => kecSel.add(k)); outlets.forEach((o) => { if (w.has(kecKey(o.Kota, o.Kecamatan))) kecSel.add(o._kec); }); cascade();
+    if (w.size && !kecSel.size) { ok = false; $("fKota").value = ""; cascade(); }
+    if (!pick($("fKel"), ok ? q.get("kel") : "")) { ok = false; }
+    if (!ok) toast(`${P.tab} tidak punya toko di wilayah itu, jadi semua yang ada ditampilkan.`);
+    apply(); setTab(q.get("lihat") === "monitoring" ? "monitor" : document.querySelector(`.tab[data-tab="${CSS.escape(q.get("lihat"))}"]`) ? q.get("lihat") : "map");
+    if (q.get("lihat") !== "monitoring") history.replaceState(null, "", "#" + KEY);
   }
   function report() {
     const l = areaScope(), t = areaSum(l, $("monConfirmed").checked), tree = areaTree(l), kecs = tree.flatMap((k) => k.sub), on = filterNames();
@@ -1252,7 +1309,7 @@
 
   // ---------- tab ----------
   function setTab(k) {
-    activeTab = k; document.body.dataset.tab = k;
+    activeTab = k; document.body.dataset.tab = k; renderProg();
     document.querySelectorAll(".tab").forEach((b) => { const on = b.dataset.tab === k; b.classList.toggle("active", on); b.setAttribute("aria-selected", on); if (on) moveInd(b); });
     document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("hidden", p.id !== "tab-" + k));
     if (k === "map") map.invalidateSize();
