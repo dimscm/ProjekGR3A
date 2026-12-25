@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.min.css">
-<link rel="stylesheet" href="style.css?v=e931aa1230">
+<link rel="stylesheet" href="style.css?v=d1ed5ad772">
 <script>
 /* Program dipilih lewat alamat: #ahs, #lm, #beruang. Tanpa tanda, dibuka program yang terakhir dipakai. */
 (function () {
@@ -157,8 +157,8 @@
       <section class="area" id="monAreaBox">
         <div class="sec-head"><h2 id="monProgTitle">Capaian per wilayah</h2>
           <div class="area-act"><button class="btn" id="btnReport" type="button">Laporan WA</button><button class="btn btn-ghost" id="btnBoss" type="button">Link atasan</button><button class="btn btn-ghost" id="btnAreaXls" type="button">Unduh Excel</button></div></div>
-        <p class="mon-note" id="areaNote"></p>
-        <div class="area-tools"><select id="monSort" aria-label="Urutkan wilayah"><option value="belum">Sisa terbanyak</option><option value="pct">Persentase terendah</option><option value="nama">Nama A–Z</option></select><button type="button" class="link" id="btnAreaAll"></button></div>
+        <div class="area-top"><div class="galon" id="galon" role="img" hidden></div><div class="area-info"><p class="galon-t" id="galonT" hidden></p><p class="mon-note" id="areaNote"></p>
+        <div class="area-tools"><select id="monSort" aria-label="Urutkan wilayah"><option value="belum">Sisa terbanyak</option><option value="pct">Persentase terendah</option><option value="nama">Nama A–Z</option></select><button type="button" class="link" id="btnAreaAll"></button></div></div></div>
         <div class="mon-wrap" id="monProg"></div>
       </section>
       <div class="mon-head">
@@ -197,9 +197,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" async></script>
 <script src="config.js?v=fcf7c13401"></script>
 <script src="programs.js?v=7c20c7d4f8"></script>
-<script src="scenes.js?v=610088c082"></script>
+<script src="scenes.js?v=00ba873ac1"></script>
 <script>
-window.VERSI = {"app.js": "80efb24fc5", "data/ahs/wilayah.json": "59b9e06f80", "data/lm/wilayah.json": "b0a37e8a6a", "data/beruang/wilayah.json": "5c32ac5281", "data/ahs/outlets.js": "9e6073373b", "data/beruang/hasil-dari-catatan.js": "3d0f97ecc6", "data/beruang/outlets.js": "328d6d5223", "data/lm/hasil-dari-catatan.js": "34ca981c4a", "data/lm/outlets.js": "e7805a1ad4", "build": "6b065739eb"};
+window.VERSI = {"app.js": "b17ba32a7b", "data/ahs/wilayah.json": "59b9e06f80", "data/lm/wilayah.json": "b0a37e8a6a", "data/beruang/wilayah.json": "5c32ac5281", "data/ahs/outlets.js": "9e6073373b", "data/beruang/hasil-dari-catatan.js": "3d0f97ecc6", "data/beruang/outlets.js": "328d6d5223", "data/lm/hasil-dari-catatan.js": "34ca981c4a", "data/lm/outlets.js": "e7805a1ad4", "build": "a7236b72f8"};
 /* Hanya data program yang dibuka yang dimuat. */
 (function () {
   PROGRAMS[PROGRAM].data.concat("app.js").forEach(function (f) {

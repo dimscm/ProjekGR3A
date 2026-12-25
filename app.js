@@ -920,6 +920,13 @@
     const on = filterNames();
     $("areaNote").textContent = `${on.length ? on.join(", ") : "Semua wilayah"}. Target: semua toko di daftar. Berhasil: Deal NOO atau CB dari toko yang didatangi${t.inf ? `, termasuk ${fmt.format(t.inf)} perkiraan dari catatan` : ""}.`;
     const full = kecs.length && tree.every((k) => isOpen(k, tree)) && kecs.every((k) => isOpen(k, tree));
+    if (KEY !== "beruang") {
+      const g = $("galon"), k = l.length ? t.d / t.n : 0;
+      if (!g.firstChild) { g.innerHTML = window.SCENES.galon; g.hidden = $("galonT").hidden = false; g.getBoundingClientRect(); }
+      requestAnimationFrame(() => window.SCENES.setGalon(g, k));
+      $("galonT").innerHTML = `<b>${pct(t.d, t.n)}</b> ${!l.length ? "" : k >= 1 ? "Galon penuh, semua toko sudah didatangi!" : k ? `galon terisi, ${fmt.format(t.n - t.d)} toko lagi sampai penuh` : "galon masih kosong, belum ada yang didatangi"}`;
+      g.setAttribute("aria-label", `Galon terisi ${pct(t.d, t.n)}`);
+    }
     $("btnAreaAll").textContent = full ? "Tutup semua" : "Buka semua kelurahan"; $("btnAreaAll").dataset.full = full ? 1 : "";
     const cols = (x) => `<td class="num">${fmt.format(x.n)}</td><td class="num">${fmt.format(x.d)}</td><td class="num"><b>${fmt.format(x.n - x.d)}</b></td>
       <td>${x.d ? `<div class="meter"><div><i style="width:${(x.d / x.n) * 100}%"></i></div><span>${pct(x.d, x.n)}</span></div>` : '<span class="idle">Belum mulai</span>'}</td>

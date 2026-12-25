@@ -109,6 +109,17 @@ input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;accent-color:
 @keyframes zz{0%{opacity:0;transform:translate(-8px,10px)}30%,60%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
 .act .droop{animation:wake 2.2s cubic-bezier(.3,1.4,.5,1)}.act .lid{animation:none;translate:0 -34px}.act .sad,.act .zz{opacity:0;animation:none}.act .oh,.act .hey{opacity:1}
 @keyframes wake{0%{transform:translate(4px,6px) rotate(7deg)}12%,60%{transform:translateY(-12px)}20%{transform:translateY(-6px)}100%{transform:translate(4px,6px) rotate(7deg)}}
+.galon-in,.kucur{visibility:hidden}.minum .galon-in{visibility:visible;animation:gal-in 3s cubic-bezier(.3,1.1,.5,1) both}.tuang{transform-origin:197px 106px}.minum .tuang{animation:tuang 3s ease-in-out both}.minum .come{visibility:hidden}
+.minum .kucur{visibility:visible;animation:kucur 3s both}.alir{animation:alir .3s linear infinite}.minum .crumb{visibility:hidden}
+.minum .jaw,.minum .maw{animation:none}.minum .jaw.up{transform:rotate(-19deg)}.minum .jaw.dn{transform:rotate(13deg)}.minum .gulp{animation:teguk .45s ease-in-out 3 1s}
+@keyframes gal-in{0%{transform:translateX(180px)}20%,86%{transform:none}100%{transform:translate(70px,-160px) rotate(30deg)}}
+@keyframes tuang{0%,18%{transform:none}30%,80%{transform:rotate(-112deg)}92%,100%{transform:none}}
+@keyframes kucur{0%,30%{opacity:0}34%,78%{opacity:1}82%,100%{opacity:0}}@keyframes alir{to{stroke-dashoffset:-14}}@keyframes teguk{50%{transform:scale(1.05,.95)}}
+.kata{font:800 25px "Baloo 2",sans-serif;fill:#ffd43b;stroke:#06302d;stroke-width:6px;paint-order:stroke;stroke-linejoin:round;opacity:0}.scene .kata{transform-box:fill-box;transform-origin:center}.kata.in{animation:kata 1.5s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes kata{0%{opacity:0;transform:scale(.2) rotate(-24deg)}16%,72%{opacity:1;transform:rotate(-7deg)}100%{opacity:0;transform:translateY(-14px) rotate(-3deg)}}
+.area-top{display:flex;gap:20px;align-items:center;margin:6px 0 12px}.area-info{min-width:0}.galon{flex:none;width:88px}.galon svg{display:block;width:100%;overflow:visible}.galon-t{font-weight:700}.galon-t b{font:800 34px/1 "Baloo 2",sans-serif;margin-right:4px}
+.air{transform:translateY(215px);transition:transform 1.8s cubic-bezier(.3,1,.4,1)}.ombak{animation:ombak 2.4s linear infinite}@keyframes ombak{to{transform:translateX(60px)}}
+.gelembung{opacity:0;animation:gelembung 2.8s ease-in infinite}@keyframes gelembung{0%{opacity:0;transform:none}15%{opacity:.8}60%,100%{opacity:0;transform:translateY(-50px)}}.galon.penuh svg{animation:wob .5s 3 1.6s}
 .scene-win{position:relative;width:min(320px,80%)}
 .tease{transform-origin:26px 110px;animation:tease 1.5s ease-in-out infinite}.tease.r{animation-delay:-.75s}
 @keyframes tease{0%,100%{transform:rotate(-5deg)}25%{transform:translateY(-9px)}50%{transform:rotate(5deg)}75%{transform:translateY(-9px)}}
@@ -395,6 +406,7 @@ tr[data-open]{cursor:pointer}tr[data-open]:hover{background:var(--land)}
  .mon-table td{padding:0;border:0;font-weight:700;white-space:normal;font-size:14px}.mon-table td:first-child{flex:1 0 100%;font-size:15px;font-weight:800;overflow-wrap:anywhere}
  .mon-table td[data-h]::before{content:attr(data-h) " ";color:var(--soft);font-weight:400}
  .area{margin-bottom:30px}.area h2{font-size:21px}.area-act{width:100%}.area-act{gap:6px}.area-act .btn{padding:0 10px;font-size:14px}.area-tools{margin:8px 0}.area-tools select{flex:0 1 180px}#monArea td{padding:0}:is(.area,#monArea) .lv0 td{background:none}:is(.area,#monArea) .lv0{background:var(--land);padding-inline:10px;border-radius:12px;margin-top:8px}:is(.area,#monArea) .lv1{padding-left:14px}:is(.area,#monArea) .lv2{padding-left:30px}:is(.area,#monArea) td:first-child{padding-left:0}.area-b{min-height:40px}.area .lv2 .area-b{font-weight:700}
+ .area-top{gap:12px}.galon{width:62px}.galon-t{font-size:14px;line-height:1.25}.galon-t b{font-size:26px}
  .area-left,.area .area-left td{display:block;padding:0 0 10px;width:100%}.area-left .log{padding-left:30px}
  .mon-table td:has(.meter){flex:1 0 100%}.mon-table td:has(.meter)::before{content:none}.meter>div{height:10px}
  .cols{height:190px}.cols div{font-size:12px}
