@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b52b0">
 <title>ProjekGR3A</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito+Sans:wght@400;600;700;800&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.min.css">
-<link rel="stylesheet" href="style.css?v=cdce8ba859">
+<link rel="stylesheet" href="style.css?v=4bf1c51e7d">
 <script>
 /* Program dipilih lewat alamat: #ahs, #lm, #beruang. Tanpa tanda, dibuka program yang terakhir dipakai. */
 (function () {
@@ -17,6 +18,14 @@
   if (ok.indexOf(k) < 0) { try { k = localStorage.getItem("kunjungan-program"); } catch (e) {} }
   if (ok.indexOf(k) < 0) k = "lm";
   document.documentElement.dataset.web = window.PROGRAM = k;
+  /* Tema mengikuti HP sampai petugas memilih sendiri. */
+  var dark = matchMedia("(prefers-color-scheme: dark)");
+  window.setTheme = function (pick) {
+    try { if (pick) localStorage.setItem("kunjungan-tema", pick); pick = localStorage.getItem("kunjungan-tema") || pick; } catch (e) {}
+    document.documentElement.dataset.theme = pick || (dark.matches ? "dark" : "light");
+  };
+  setTheme();
+  dark.addEventListener && dark.addEventListener("change", function () { setTheme(); });
 })();
 </script>
 </head>
@@ -25,7 +34,7 @@
   <div class="hero-in">
     <nav class="prog" aria-label="Pilih program" id="prog"></nav>
     <div class="hero-text">
-      <p class="brand">ProjekGR3A</p>
+      <div class="brand"><span>ProjekGR3A</span><button type="button" id="btnTheme"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500Z" fill="currentColor"/><g class="sun" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4.200" fill="currentColor"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300 19 19M19 5l-1.700 1.700M6.700 17.300 5 19"/></g></svg><span></span></button></div>
       <h1 id="title">Memuat…</h1>
       <div class="hero-sum"><span class="hero-big" id="heroBig">0</span><span id="heroOf"></span></div>
       <p class="hero-filter" id="heroFilter" hidden><b></b> <button type="button" id="heroAll">Lihat semua</button></p>
@@ -187,7 +196,7 @@
 <script src="programs.js?v=7c20c7d4f8"></script>
 <script src="scenes.js?v=610088c082"></script>
 <script>
-window.VERSI = {"app.js": "425958dca1", "data/ahs/outlets.js": "9e6073373b", "data/beruang/hasil-dari-catatan.js": "3d0f97ecc6", "data/beruang/outlets.js": "328d6d5223", "data/lm/hasil-dari-catatan.js": "34ca981c4a", "data/lm/outlets.js": "e7805a1ad4", "build": "1d34f688a7"};
+window.VERSI = {"app.js": "86fc33751e", "data/ahs/outlets.js": "9e6073373b", "data/beruang/hasil-dari-catatan.js": "3d0f97ecc6", "data/beruang/outlets.js": "328d6d5223", "data/lm/hasil-dari-catatan.js": "34ca981c4a", "data/lm/outlets.js": "e7805a1ad4", "build": "9db105e5a5"};
 /* Hanya data program yang dibuka yang dimuat. */
 (function () {
   PROGRAMS[PROGRAM].data.concat("app.js").forEach(function (f) {

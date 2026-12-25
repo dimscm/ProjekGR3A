@@ -10,6 +10,7 @@
  --ground:light-dark(#fff,#041f1d);--ink:light-dark(#06302d,#e3f7f3);--soft:light-dark(#46665f,#9dc2ba);--rule:light-dark(#c8e4de,#1c4a45);
  --main:light-dark(#00857a,#045c55);--liquid:#6fe3d2;--liquid2:#b5f3e9;--glass:light-dark(#006a61,#03443f);--btn:light-dark(#00776d,#4fd0c0);
  --land:light-dark(#e6f6f2,#0a322e);--spark:#ff9f6b}
+html[data-theme=light]{color-scheme:light}html[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box}
 [hidden],.hidden{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -48,7 +49,13 @@ input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;accent-color:
 .prog small{display:block;color:inherit;font:600 13px/1.2 "Nunito Sans",sans-serif}
 .prog a[aria-current]{color:#12232b}
 .prog i{position:absolute;inset:5px auto 5px 5px;width:calc((100% - 18px)/3);border-radius:25px;background:#fff}
-.brand{font:800 17px/1 "Baloo 2",sans-serif;margin-top:12px}
+#btnTheme{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px 0 9px;border-radius:18px;background:var(--glass);font:700 13px/1 "Nunito Sans",sans-serif;white-space:nowrap}#btnTheme svg{width:17px;height:17px}
+[data-theme=light] .sun,[data-theme=dark] .moon{display:none}
+[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.86) saturate(.7)}
+[data-theme=dark] .leaflet-bar a,[data-theme=dark] .locate-btn,[data-theme=dark] #map .leaflet-control-attribution{background:var(--ground);color:var(--ink);border-color:var(--rule)}[data-theme=dark] .locate-btn,[data-theme=dark] #map .leaflet-control-attribution a{color:#7db4ff}
+[data-theme=dark] .marker-cluster div{background:var(--btn)!important;color:var(--btn-t)!important}
+[data-theme=dark] .store-label{background:#16202b;color:#eef4f8}
+.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:800 17px/1 "Baloo 2",sans-serif;margin-top:12px}
 .hero h1{font-size:clamp(28px,3.6vw,42px);margin-top:2px}
 .hero-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;font-size:18px;font-weight:700}
 .hero-big{font:800 clamp(56px,7vw,84px)/1 "Baloo 2",sans-serif;font-variant-numeric:tabular-nums}
@@ -346,7 +353,7 @@ tr[data-open]{cursor:pointer}tr[data-open]:hover{background:var(--land)}
  .empty,.mon-note,.loc-note,.map-note,.near-empty,.notice,.note-inferred,.gps{font-size:14px}
  .hero-in{padding:8px 14px 36px;gap:0 6px}
  .prog{padding:4px}.prog a{min-height:42px;font-size:16px}.prog small{font-size:12px}.prog i{inset:4px auto 4px 4px;width:calc((100% - 16px)/3)}
- .brand{font-size:13px;margin-top:10px}.hero h1{font-size:20px;margin-top:0}.hero-big{font-size:42px}.hero-sum{font-size:14px;line-height:1.3}
+ .brand{font-size:13px;margin:6px 0 2px;gap:8px}.hero h1{font-size:20px;margin-top:0}.hero-big{font-size:42px}.hero-sum{font-size:14px;line-height:1.3}
  .hero-filter{font-size:14px;line-height:1.3;margin:2px 0}.hero-filter button{min-height:0;padding:9px 6px;margin:-9px -4px}.sync{font-size:12px;line-height:1.35;margin-top:3px}
  .scene-btn{width:min(150px,42vw);margin-bottom:-10px}.scene-btn .say{font-size:12.5px;padding:5px 10px;bottom:calc(100% - 20px)}[data-web=lm] .scene-btn .say{bottom:calc(100% - 6px)}
  .edge,.edge svg{height:32px}

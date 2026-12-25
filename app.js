@@ -274,6 +274,9 @@
   $("progInd").style.transform = `translateX(calc(${Object.keys(window.PROGRAMS).indexOf(KEY)} * (100% + 4px)))`;
   lsSet("kunjungan-program", KEY);
   $("title").textContent = P.title;
+  const themeBtn = () => { const d = document.documentElement.dataset.theme === "dark"; $("btnTheme").lastElementChild.textContent = d ? "Tema terang" : "Tema gelap"; document.querySelector("meta[name=theme-color]").content = getComputedStyle(document.querySelector(".hero")).backgroundColor; };
+  $("btnTheme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+  new MutationObserver(themeBtn).observe(document.documentElement, { attributeFilter: ["data-theme"] }); themeBtn();
   document.title = `${P.tab} | ProjekGR3A`;
   function switchTo(k) {
     if (!window.PROGRAMS[k] || k === KEY) return;
@@ -486,7 +489,7 @@
     return m;
   }
   function renderMap(fit) {
-    if (fit) map.closePopup();
+    if (fit) { showing++; map.closePopup(); }
     const l = filtered.filter((o) => o.latitude && o.longitude), key = l.map((o) => o._i).join(",");
     const one = !!(radiusM() || kecSel.size || $("fKel").value || l.length <= 300);
     if (one !== single) { single = one; shownKey = null; (one ? cluster : dots).clearLayers(); }
@@ -582,6 +585,18 @@
     map.on("moveend", once); setTimeout(once, 1000);
   }
   map.on("popupclose", () => pick(null));
+  // Kartu toko selalu utuh di dalam peta, juga setelah peta diperkecil atau digeser.
+  function fitCard() {
+    const el = map._popup?.isOpen() && map._popup.getElement(); if (!el) return;
+    const p = map.latLngToContainerPoint(map._popup.getLatLng()), s = map.getSize();
+    if (p.x < 0 || p.y < 0 || p.x > s.x || p.y > s.y + 40) { map.closePopup(); return; }
+    const r = el.getBoundingClientRect(), m = map.getContainer().getBoundingClientRect(), off = (lo, hi, a, b) => (lo < a ? lo - a : hi > b ? Math.min(hi - b, lo - a) : 0);
+    const x = off(r.left, r.right, m.left + 8, m.right - 8), y = off(r.top, r.bottom, m.top + 12, m.bottom);
+    if (Math.abs(x) > 1 || Math.abs(y) > 1) map.panBy([x, y], { animate: !calm });
+  }
+  let cardT;
+  const fitSoon = () => { clearTimeout(cardT); cardT = setTimeout(fitCard, 320); };
+  map.on("zoomend dragend popupopen resize", fitSoon);
   map.on("popupopen", (e) => watchPhotos(e.popup.getElement()));
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-view]");
